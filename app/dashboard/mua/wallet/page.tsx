@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import { ArrowDownToLine, Clock, Search, Wallet, X } from "lucide-react";
+import { ArrowDownToLine, Clock, Search, Wallet } from "lucide-react";
 
 type MuaWallet = {
   id: string;
@@ -32,25 +32,12 @@ type WalletTransaction = {
 
 type WalletDebt = { id: string; booking_id: string; original_amount: number; remaining_amount: number; status: string; reason: string; created_at: string };
 
-type PayoutRequest = {
-  id: string;
-  wallet_id: string;
-  mua_id: string;
-  amount: number;
-  payout_method: string | null;
-  payout_details: string | null;
-  status: string;
-  admin_notes: string | null;
-  requested_at: string;
-  processed_at: string | null;
-};
-
-type Filter = "all" | "earning" | "payout_request" | "payout_completed" | "freeze" | "unfreeze";
+type DebtRepayment = { id:string; booking_id:string; amount:number; repayment_method:string; transfer_reference:string|null; created_at:string; };\ntype Filter = "all" | "earning" | "freeze" | "unfreeze";
 
 export default function MuaWalletPage() {
   const [wallet, setWallet] = useState<MuaWallet | null>(null);
   const [transactions, setTransactions] = useState<WalletTransaction[]>([]);
-  const [payouts, setPayouts] = useState<PayoutRequest[]>([]);
+  const [repayments, setRepayments] = useState<DebtRepayment[]>([]);
   const [debts, setDebts] = useState<WalletDebt[]>([]);
   const [loading, setLoading] = useState(true);
   const [requesting, setRequesting] = useState(false);
@@ -119,78 +106,36 @@ export default function MuaWalletPage() {
       walletData = createdWallet;
     }
 
-    const [transactionsRes, payoutsRes] = await Promise.all([
-      supabase
-        .from("wallet_transactions")
-        .select("*")
-        .eq("user_id", user.id)
-        .eq("user_type", "mua")
-        .order("created_at", { ascending: false }),
-
-      supabase
-        .from("payout_requests")
-        .select("*")
-        .eq("mua_id", user.id)
-        .order("requested_at", { ascending: false }),
-    ]);
+    const transactionsRes = await supabase
+      .from("wallet_transactions")
+      .select("*")
+      .eq("user_id", user.id)
+      .eq("user_type", "mua")
+      .order("created_at", { ascending: false });
 
     if (transactionsRes.error) {
       console.error("MUA WALLET TRANSACTIONS ERROR:", transactionsRes.error);
     }
 
-    if (payoutsRes.error) {
-      console.error("MUA PAYOUT REQUESTS ERROR:", payoutsRes.error);
-    }
-
     setWallet(walletData as MuaWallet);
     setTransactions((transactionsRes.data as WalletTransaction[]) || []);
-    setPayouts((payoutsRes.data as PayoutRequest[]) || []);
     const { data: debtRows, error: debtError } = await supabase
-      .from("mua_wallet_debts")
+      .from("mua_debts")
       .select("id, booking_id, original_amount, remaining_amount, status, reason, created_at")
       .eq("mua_id", user.id)
       .in("status", ["outstanding", "partially_recovered"])
       .order("created_at", { ascending: false });
-    if (debtError) console.error("MUA WALLET DEBTS ERROR:", debtError);
+    if (debtError) console.error("MUA DEBTS ERROR:", debtError);
     setDebts((debtRows as WalletDebt[]) || []);
+
+    const { data: repaymentRows, error: repaymentError } = await supabase
+      .from("mua_debt_repayments")
+      .select("id, booking_id, amount, repayment_method, transfer_reference, created_at")
+      .eq("mua_id", user.id)
+      .order("created_at", { ascending: false });
+    if (repaymentError) console.error("MUA DEBT REPAYMENTS ERROR:", repaymentError);
+    setRepayments((repaymentRows as DebtRepayment[]) || []);
     setLoading(false);
-  }
-
-  async function handleRequestPayout() {
-    const amount = Number(payoutAmount);
-
-    if (!amount || amount <= 0) {
-      alert("Enter a valid payout amount.");
-      return;
-    }
-
-    if (!wallet || amount > Number(wallet.available_balance || 0)) {
-      alert("You cannot request more than your available balance.");
-      return;
-    }
-
-    setRequesting(true);
-
-    const { error } = await supabase.rpc("request_mua_payout", {
-      p_amount: amount,
-      p_payout_method: payoutMethod.trim() || null,
-      p_payout_details: payoutDetails.trim() || null,
-    });
-
-    if (error) {
-      alert(error.message);
-      setRequesting(false);
-      return;
-    }
-
-    setPayoutAmount("");
-    setPayoutMethod("");
-    setPayoutDetails("");
-    setPayoutOpen(false);
-    setRequesting(false);
-    await loadWallet();
-
-    alert("Payout request sent ✨");
   }
 
   const filteredTransactions = useMemo(() => {
@@ -307,7 +252,7 @@ export default function MuaWalletPage() {
             </section>
           )}
 
-          <div className="grid gap-6 xl:grid-cols-[1fr_0.7fr]">
+          <div className="grid gap-6">
             <section className="space-y-5">
               <div className="rounded-[2rem] border border-[#eadff5] bg-white p-5 shadow-sm">
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -317,18 +262,10 @@ export default function MuaWalletPage() {
                     </h2>
 
                     <p className="mt-2 text-sm leading-6 text-[#6f6077]">
-                      Earnings, payout requests, freezes, and completed payouts.
+                      Earnings, balance adjustments, freezes, and debt recoveries.
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setPayoutOpen(true)}
-                    disabled={Number(wallet?.available_balance || 0) <= 0}
-                    className="rounded-full bg-[#171018] px-5 py-3 text-sm font-medium text-white disabled:opacity-40"
-                  >
-                    Request payout
-                  </button>
                 </div>
 
                 <div className="mt-5 flex flex-col gap-4">
@@ -424,160 +361,30 @@ export default function MuaWalletPage() {
 
             <section className="rounded-[2rem] border border-[#eadff5] bg-white p-5 shadow-sm">
               <div>
-                <p className="text-xs uppercase tracking-[0.18em] text-purple-700">
-                  payout requests
-                </p>
-
-                <h2 className="mt-2 text-2xl font-light tracking-[-0.05em] text-[#171018]">
-                  Payout history
-                </h2>
-
-                <p className="mt-2 text-sm leading-6 text-[#6f6077]">
-                  Beaura admins will review and process your payout requests.
-                </p>
+                <p className="text-xs uppercase tracking-[0.18em] text-purple-700">Debt repayment history</p>
+                <h2 className="mt-2 text-2xl font-light tracking-[-0.05em] text-[#171018]">Recovered by Beaura</h2>
+                <p className="mt-2 text-sm leading-6 text-[#6f6077]">Every direct repayment and future-deposit deduction stays recorded here.</p>
               </div>
-
               <div className="mt-6 space-y-3">
-                {payouts.length === 0 ? (
-                  <p className="rounded-2xl border border-dashed border-[#eadff5] p-5 text-sm text-[#6f6077]">
-                    No payout requests yet.
-                  </p>
-                ) : (
-                  payouts.map((payout) => (
-                    <div
-                      key={payout.id}
-                      className="rounded-2xl border border-[#eadff5] bg-[#fffafc] p-4"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <p className="text-sm font-medium text-[#171018]">
-                            {formatMoney(payout.amount)}
-                          </p>
-
-                          <p className="mt-1 text-xs text-[#6f6077]">
-                            {payout.payout_method || "No method selected"}
-                          </p>
-
-                          <p className="mt-2 text-xs text-[#8a7d91]">
-                            Requested {formatDate(payout.requested_at)}
-                          </p>
-                          {payout.processed_at && (
-                            <p className="mt-1 text-xs text-[#8a7d91]">
-                              Processed {formatDate(payout.processed_at)}
-                            </p>
-                          )}
-                        </div>
-
-                        <span
-                          className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${statusClass(
-                            payout.status
-                          )}`}
-                        >
-                          {cleanText(payout.status)}
-                        </span>
+                {repayments.length === 0 ? (
+                  <p className="rounded-2xl border border-dashed border-[#eadff5] p-5 text-sm text-[#6f6077]">No debt repayments recorded.</p>
+                ) : repayments.map((repayment) => (
+                  <div key={repayment.id} className="rounded-2xl border border-[#eadff5] bg-[#fffafc] p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-medium text-[#171018]">{formatMoney(repayment.amount)}</p>
+                        <p className="mt-1 text-xs capitalize text-[#6f6077]">{cleanText(repayment.repayment_method)}</p>
+                        <p className="mt-1 text-xs text-[#8a7d91]">Booking #{repayment.booking_id.slice(0,8)} · {formatDate(repayment.created_at)}</p>
+                        {repayment.transfer_reference&&<p className="mt-1 text-xs text-[#8a7d91]">Reference: {repayment.transfer_reference}</p>}
                       </div>
-
-                      {payout.admin_notes && (
-                        <p className="mt-3 rounded-xl bg-white p-3 text-xs leading-5 text-[#6f6077]">
-                          {payout.admin_notes}
-                        </p>
-                      )}
+                      <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-green-700">Recorded</span>
                     </div>
-                  ))
-                )}
+                  </div>
+                ))}
               </div>
             </section>
           </div>
         </>
-      )}
-
-      {payoutOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-[2rem] border border-[#eadff5] bg-white p-6 shadow-2xl">
-            <div className="mb-6 flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs uppercase tracking-[0.22em] text-purple-700">
-                  request payout
-                </p>
-
-                <h2 className="mt-3 text-4xl font-light leading-[0.9] tracking-[-0.07em] text-[#171018]">
-                  Withdraw earnings.
-                </h2>
-
-                <p className="mt-3 text-sm leading-6 text-[#6f6077]">
-                  Available balance:{" "}
-                  <span className="font-medium text-[#171018]">
-                    {formatMoney(wallet?.available_balance)}
-                  </span>
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setPayoutOpen(false)}
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[#eadff5]"
-              >
-                <X size={17} />
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              <Field label="Payout amount">
-                <input
-                  type="number"
-                  min="1"
-                  value={payoutAmount}
-                  onChange={(e) => setPayoutAmount(e.target.value)}
-                  placeholder="Example: 1500"
-                  className="input"
-                />
-              </Field>
-
-              <Field label="Payout method">
-                <select
-                  value={payoutMethod}
-                  onChange={(e) => setPayoutMethod(e.target.value)}
-                  className="input"
-                >
-                  <option value="">Select method</option>
-                  <option value="Vodafone Cash">Vodafone Cash</option>
-                  <option value="Bank transfer">Bank transfer</option>
-                  <option value="InstaPay">InstaPay</option>
-                  <option value="Paymob payout">Paymob payout</option>
-                </select>
-              </Field>
-
-              <Field label="Payout details">
-                <textarea
-                  value={payoutDetails}
-                  onChange={(e) => setPayoutDetails(e.target.value)}
-                  placeholder="Example: Vodafone Cash number, bank account, or InstaPay handle"
-                  rows={4}
-                  className="input min-h-[110px] resize-none py-3"
-                />
-              </Field>
-            </div>
-
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <button
-                type="button"
-                onClick={handleRequestPayout}
-                disabled={requesting}
-                className="h-12 flex-1 rounded-full bg-[#171018] text-sm font-medium text-white disabled:opacity-60"
-              >
-                {requesting ? "Sending..." : "Request payout"}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setPayoutOpen(false)}
-                className="h-12 flex-1 rounded-full border border-[#eadff5] text-sm font-medium text-[#171018]"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
       )}
 
       <style jsx>{`
