@@ -67,6 +67,37 @@ type MuaWallet = {
   total_withdrawn: number;
   updated_at: string | null;
 };
+type TierKey = "bronze" | "silver" | "gold" | "elite";
+type TierDefinition = {
+  tier_key: TierKey; display_name: string; description: string;
+  sort_order: number; requirements: Record<string, number | boolean>;
+  benefits: string[]; is_active: boolean;
+};
+type TierReview = { id: string; mua_id: string; rating: number; created_at: string };
+type TierHistoryItem = {
+  id: string; previous_tier: string | null; new_tier: string;
+  action: string; reason: string; created_at: string;
+};
+const TIER_ORDER: TierKey[] = ["bronze", "silver", "gold", "elite"];
+const TIER_BADGE_STYLES: Record<TierKey, string> = {
+  bronze: "border-[#e8d4c2] bg-[#f7eee7] text-[#95613d]",
+  silver: "border-slate-200 bg-slate-100 text-slate-700",
+  gold: "border-amber-200 bg-amber-50 text-amber-800",
+  elite: "border-[#d8cce8] bg-[#eeeaf5] text-[#55436f]",
+};
+function tierMeetsRequirements(tier: TierDefinition, metrics: {
+  completed: number; reviews: number; rating: number | null;
+  cancellationRate: number | null; profileCompletion: number; verified: boolean;
+}) {
+  const r = tier.requirements || {};
+  if (r.verified === true && !metrics.verified) return false;
+  if (metrics.completed < Number(r.completed_bookings || 0)) return false;
+  if (metrics.reviews < Number(r.minimum_reviews || 0)) return false;
+  if (Number(r.minimum_rating || 0) > 0 && (metrics.rating === null || metrics.rating < Number(r.minimum_rating))) return false;
+  if (Number(r.maximum_cancellation_rate ?? 100) < 100 && (metrics.cancellationRate === null || metrics.cancellationRate > Number(r.maximum_cancellation_rate))) return false;
+  if (metrics.profileCompletion < Number(r.profile_completion || 0)) return false;
+  return true;
+}
 
 export default function MuaDashboardPage() {
   const [loading, setLoading] = useState(true);
@@ -79,6 +110,10 @@ export default function MuaDashboardPage() {
   const [acceptedLocations, setAcceptedLocations] = useState<string[]>([]);
   const [walletData, setWalletData] = useState<MuaWallet | null>(null);
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
+  const [tierReviews, setTierReviews] = useState<TierReview[]>([]);
+  const [tierDefinitions, setTierDefinitions] = useState<TierDefinition[]>([]);
+  const [tierHistory, setTierHistory] = useState<TierHistoryItem[]>([]);
+  const [tierLoadError, setTierLoadError] = useState("");
 
   useEffect(() => {
     loadDashboard();
@@ -106,6 +141,8 @@ export default function MuaDashboardPage() {
           loadDashboard();
         }
       )
+      .on("postgres_changes", { event: "*", schema: "public", table: "mua_reviews" }, () => loadDashboard())
+      .on("postgres_changes", { event: "*", schema: "public", table: "mua_tier_history" }, () => loadDashboard())
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "mua_portfolio" },
@@ -180,6 +217,9 @@ export default function MuaDashboardPage() {
           completed_by_mua,
           mua_completed_at,
           created_at,
+          completed_at,
+          cancelled_by,
+          cancelled_at,
           bride_id
         `
         )
@@ -241,6 +281,24 @@ export default function MuaDashboardPage() {
         )
       );
     }
+
+    const tierCutoff = new Date();
+    tierCutoff.setFullYear(tierCutoff.getFullYear() - 1);
+    const [tierReviewsResult, tierDefinitionsResult, tierHistoryResult] = await Promise.all([
+      supabase.from("mua_reviews").select("id, mua_id, rating, created_at")
+        .eq("mua_id", user.id).gte("created_at", tierCutoff.toISOString()),
+      supabase.from("beaura_tier_definitions")
+        .select("tier_key, display_name, description, sort_order, requirements, benefits, is_active")
+        .eq("is_active", true).order("sort_order", { ascending: true }),
+      supabase.from("mua_tier_history")
+        .select("id, previous_tier, new_tier, action, reason, created_at")
+        .eq("mua_id", user.id).order("created_at", { ascending: false }).limit(10),
+    ]);
+    const tierErrors = [tierReviewsResult.error, tierDefinitionsResult.error, tierHistoryResult.error].filter(Boolean);
+    setTierLoadError(tierErrors.map((item) => item?.message || "Tier information unavailable").join(" · "));
+    setTierReviews((tierReviewsResult.data || []) as TierReview[]);
+    setTierDefinitions((tierDefinitionsResult.data || []) as TierDefinition[]);
+    setTierHistory((tierHistoryResult.data || []) as TierHistoryItem[]);
 
     const bookingsWithNames = bookingRows.map((booking) => {
       const bride = brideNames?.find((item: any) => item.bride_id === booking.bride_id);
@@ -373,20 +431,78 @@ export default function MuaDashboardPage() {
     [bookings]
   );
 
-  const tierProgress = useMemo(() => {
-    const tiers = [
-      { name: "Starter", threshold: 0, next: 5 },
-      { name: "Rising Star", threshold: 5, next: 15 },
-      { name: "Pro", threshold: 15, next: 25 },
-      { name: "Elite", threshold: 25, next: null },
-    ];
-    const current = [...tiers].reverse().find((tier) => completedBookingCount >= tier.threshold) || tiers[0];
-    const remaining = current.next == null ? 0 : Math.max(current.next - completedBookingCount, 0);
-    const progress = current.next == null
-      ? 100
-      : Math.min(100, Math.round(((completedBookingCount - current.threshold) / (current.next - current.threshold)) * 100));
-    return { current, remaining, progress };
-  }, [completedBookingCount]);
+  const tierMetrics = useMemo(() => {
+    const cutoff = new Date();
+    cutoff.setFullYear(cutoff.getFullYear() - 1);
+    const ownBookings = bookings.filter((booking) => new Date(booking.created_at || 0).getTime() >= cutoff.getTime());
+    const completed = ownBookings.filter((booking) => String(booking.status || "").toLowerCase() === "completed").length;
+    const cancelledByArtist = ownBookings.filter((booking) => {
+      const status = String(booking.status || "").toLowerCase();
+      const actor = String((booking as Booking & { cancelled_by?: string | null }).cancelled_by || "").toLowerCase();
+      return status.startsWith("cancelled") && (actor === profile?.id?.toLowerCase() || actor === "mua" || actor === "artist");
+    }).length;
+    const confirmedBookings = ownBookings.filter((booking) => {
+      const status = String(booking.status || "").toLowerCase();
+      return ["confirmed", "completed"].includes(status) || status.startsWith("cancelled");
+    }).length;
+    const reviewCount = tierReviews.length;
+    const rating = reviewCount ? tierReviews.reduce((total, review) => total + Number(review.rating || 0), 0) / reviewCount : null;
+    const profileChecks = [!!profilePhone, !!profile?.instagram, !!profile?.bio, !!profile?.experience,
+      profile?.experience_years !== null && profile?.experience_years !== undefined, !!profile?.cities?.length];
+    return {
+      completed, reviews: reviewCount, rating,
+      cancellationRate: confirmedBookings ? (cancelledByArtist / confirmedBookings) * 100 : null,
+      confirmedBookings,
+      profileCompletion: Math.round(profileChecks.filter(Boolean).length / profileChecks.length * 100),
+      verified: !!profile?.verified,
+    };
+  }, [bookings, tierReviews, profile, profilePhone]);
+
+  const currentTierKey = TIER_ORDER.includes(String(profile?.beaura_tier || "").toLowerCase() as TierKey)
+    ? (String(profile?.beaura_tier).toLowerCase() as TierKey) : null;
+  const currentTierIndex = currentTierKey ? TIER_ORDER.indexOf(currentTierKey) : -1;
+  const currentTierDefinition = tierDefinitions.find((tier) => tier.tier_key === currentTierKey) || null;
+  const targetTierDefinition = currentTierKey
+    ? tierDefinitions.find((tier) => tier.sort_order === currentTierIndex + 2) || null
+    : tierDefinitions.find((tier) => tier.tier_key === "bronze") || null;
+  const eligibleTierDefinition = [...tierDefinitions]
+    .filter((tier) => tierMeetsRequirements(tier, tierMetrics))
+    .sort((a, b) => b.sort_order - a.sort_order)[0] || null;
+
+  const tierRequirementChecks = useMemo(() => {
+    if (!targetTierDefinition) return [];
+    const r = targetTierDefinition.requirements || {};
+    const checks: { label: string; current: string; target: string; met: boolean }[] = [];
+    if (Number(r.completed_bookings || 0) > 0) checks.push({
+      label: "Completed bookings", current: String(tierMetrics.completed),
+      target: String(r.completed_bookings), met: tierMetrics.completed >= Number(r.completed_bookings),
+    });
+    if (Number(r.minimum_rating || 0) > 0) checks.push({
+      label: "Average rating", current: tierMetrics.rating === null ? "No reviews yet" : tierMetrics.rating.toFixed(2),
+      target: Number(r.minimum_rating).toFixed(1) + "+",
+      met: tierMetrics.rating !== null && tierMetrics.rating >= Number(r.minimum_rating),
+    });
+    if (Number(r.minimum_reviews || 0) > 0) checks.push({
+      label: "Reviews", current: String(tierMetrics.reviews), target: String(r.minimum_reviews),
+      met: tierMetrics.reviews >= Number(r.minimum_reviews),
+    });
+    if (Number(r.maximum_cancellation_rate ?? 100) < 100) checks.push({
+      label: "Artist cancellation rate",
+      current: tierMetrics.cancellationRate === null ? "Not enough booking data" : tierMetrics.cancellationRate.toFixed(1) + "%",
+      target: "≤ " + Number(r.maximum_cancellation_rate) + "%",
+      met: tierMetrics.cancellationRate !== null && tierMetrics.cancellationRate <= Number(r.maximum_cancellation_rate),
+    });
+    if (Number(r.profile_completion || 0) > 0) checks.push({
+      label: "Profile completion", current: tierMetrics.profileCompletion + "%",
+      target: Number(r.profile_completion) + "%",
+      met: tierMetrics.profileCompletion >= Number(r.profile_completion),
+    });
+    if (r.verified === true) checks.push({
+      label: "Beaura verification", current: tierMetrics.verified ? "Verified" : "Not verified yet",
+      target: "Verified", met: tierMetrics.verified,
+    });
+    return checks;
+  }, [targetTierDefinition, tierMetrics]);
 
   const profileTasks = useMemo(() => {
     const completeServices = services.some(
