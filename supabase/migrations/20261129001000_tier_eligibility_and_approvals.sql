@@ -200,7 +200,6 @@ begin
   -- exposing a service-role bypass to client callers.
   v_metrics := public.compute_mua_tier_metrics_internal(p_mua_id);
   v_current := nullif(lower(coalesce(v_profile.beaura_tier,'')), '');
-  if coalesce(v_current not in ('bronze','silver','gold','elite'), true) then v_current := null; end if;
 
   select t.tier_key into v_recommended
   from public.beaura_tier_definitions t
@@ -242,7 +241,7 @@ begin
     where mua_id=p_mua_id and status='pending'
       and request_type in ('assignment','upgrade') and to_tier is distinct from v_recommended;
 
-    v_request_type := case when v_current is null then 'assignment' else 'upgrade' end;
+    v_request_type := case when v_current_rank = 0 then 'assignment' else 'upgrade' end;
     if not exists (
       select 1 from public.mua_tier_change_requests rejected
       where rejected.mua_id=p_mua_id and rejected.request_type=v_request_type
@@ -422,6 +421,7 @@ declare
   v_recommended text;
   v_metrics jsonb;
   v_action text;
+  v_current_rank integer := 0;
 begin
   if v_admin is null or not exists(select 1 from public.admins a where a.user_id=v_admin) then
     raise exception 'Only an authorized Beaura admin can decide tier changes.';
@@ -435,9 +435,10 @@ begin
 
   select lower(nullif(beaura_tier,'')) into v_current
   from public.mua_profiles where id=v_req.mua_id for update;
-  if coalesce(v_current not in ('bronze','silver','gold','elite'), true) then v_current := null; end if;
   select * into v_req from public.mua_tier_change_requests where id=p_request_id for update;
   if not found or v_req.status<>'pending' then raise exception 'This tier request is no longer pending.'; end if;
+  select coalesce(sort_order,0) into v_current_rank from public.beaura_tier_definitions where tier_key=v_current;
+  v_current_rank := coalesce(v_current_rank,0);
   v_metrics:=public.compute_mua_tier_metrics_internal(v_req.mua_id);
 
   select t.tier_key into v_recommended
@@ -466,7 +467,7 @@ begin
     end if;
 
     update public.mua_profiles set beaura_tier=v_req.to_tier where id=v_req.mua_id;
-    v_action:=case when v_current is null then 'assigned'
+    v_action:=case when v_current_rank=0 then 'assigned'
       when v_req.to_tier is null or (select sort_order from public.beaura_tier_definitions where tier_key=v_req.to_tier)
         < (select sort_order from public.beaura_tier_definitions where tier_key=v_current) then 'downgrade'
       else 'upgrade' end;
@@ -481,7 +482,7 @@ begin
   else
     insert into public.mua_tier_history(mua_id,previous_tier,new_tier,action,decision,admin_user_id,reason,metrics_snapshot)
     values(v_req.mua_id,v_current,v_req.to_tier,
-      case when v_req.request_type='downgrade' then 'downgrade' when v_current is null then 'assigned' else 'upgrade' end,
+      case when v_req.request_type='downgrade' then 'downgrade' when v_current_rank=0 then 'assigned' else 'upgrade' end,
       'rejected',v_admin,btrim(p_reason),v_metrics);
     if v_req.request_type='downgrade' then
       update public.mua_tier_downgrade_grace set status='rejected',reviewed_by=v_admin,reviewed_at=now(),review_reason=btrim(p_reason),updated_at=now()
