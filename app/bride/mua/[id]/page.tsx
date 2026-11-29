@@ -12,6 +12,8 @@ import {
   MapPin,
   ShieldCheck,
   Sparkles,
+  ChevronLeft,
+  ChevronRight,
   X,
   Users,
   Star,
@@ -83,6 +85,7 @@ export default function MuaProfilePage() {
   const [portfolioCategory, setPortfolioCategory] = useState("all");
   const [availabilityDays, setAvailabilityDays] = useState<AvailabilityDay[]>([]);
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
+  const [calendarMonthOffset, setCalendarMonthOffset] = useState(0);
   const [locationOptions, setLocationOptions] = useState<LocationOption[]>([]);
 
   const loadMua = useCallback(async () => {
@@ -184,7 +187,7 @@ export default function MuaProfilePage() {
     }).format(new Date());
     const { data: availabilityRows, error: availabilityError } = await supabase.rpc(
       "get_mua_availability_preview",
-      { p_mua_id: id, p_from_date: cairoToday, p_days: 42 }
+      { p_mua_id: id, p_from_date: cairoToday, p_days: 62 }
     );
     if (availabilityError) {
       console.error("Error loading availability preview:", availabilityError);
@@ -466,7 +469,8 @@ export default function MuaProfilePage() {
     month: "2-digit",
     day: "2-digit",
   }).format(new Date());
-  const calendarDate = new Date(`${cairoToday}T12:00:00`);
+  const currentCairoDate = new Date(`${cairoToday}T12:00:00`);
+  const calendarDate = new Date(currentCairoDate.getFullYear(), currentCairoDate.getMonth() + calendarMonthOffset, 1, 12);
   const calendarYear = calendarDate.getFullYear();
   const calendarMonth = calendarDate.getMonth();
   const firstWeekday = (new Date(calendarYear, calendarMonth, 1).getDay() + 6) % 7;
@@ -475,6 +479,7 @@ export default function MuaProfilePage() {
     availabilityDays.map((day) => [day.preview_date, day.availability_status])
   );
   const calendarCellCount = Math.ceil((firstWeekday + daysInMonth) / 7) * 7;
+  const canShowNextMonth = calendarMonthOffset < 2;
   const calendarCells = Array.from({ length: calendarCellCount }, (_, index) => {
     const dayNumber = index - firstWeekday + 1;
     if (dayNumber < 1 || dayNumber > daysInMonth) return null;
@@ -846,11 +851,24 @@ export default function MuaProfilePage() {
             <p className="mt-5 rounded-2xl bg-[#fffafc] p-5 text-center text-sm text-[#6f6077]">Loading artist calendar…</p>
           ) : availabilityDays.length > 0 ? (
             <div className="mt-5 rounded-2xl border border-[#eadff5] bg-[#fffafc] p-3 sm:p-5">
-              <div className="mb-4 flex items-center justify-between gap-3">
-                <h3 className="text-base font-medium text-[#171018]">
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCalendarMonthOffset((value) => Math.max(0, value - 1))}
+                  disabled={calendarMonthOffset === 0}
+                  aria-label="Previous month"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#eadff5] bg-white text-[#6f6077] disabled:opacity-30"
+                ><ChevronLeft size={17} /></button>
+                <h3 className="text-center text-base font-medium text-[#171018]">
                   {calendarDate.toLocaleDateString("en-EG", { month: "long", year: "numeric" })}
                 </h3>
-                <span className="text-[10px] text-[#8a7d91]">Egypt time</span>
+                <button
+                  type="button"
+                  onClick={() => setCalendarMonthOffset((value) => Math.min(2, value + 1))}
+                  disabled={!canShowNextMonth}
+                  aria-label="Next month"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#eadff5] bg-white text-[#6f6077] disabled:opacity-30"
+                ><ChevronRight size={17} /></button>
               </div>
               <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
                 {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((weekday) => (
