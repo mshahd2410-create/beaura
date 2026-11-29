@@ -7,6 +7,7 @@ import { createNotification } from "@/lib/createNotification";
 import { getBookingNumber } from "@/lib/bookingNumber";
 import { notifyBookingWhatsApp } from "@/lib/notifyWhatsApp";
 import ReportUserButton from "@/components/reports/ReportUserButton";
+import BookingReschedulePanel from "@/components/bookings/BookingReschedulePanel";
 
 type Booking = {
   id: string;
@@ -595,6 +596,8 @@ export default function BookingsPage() {
                         <p className="text-xs text-[#6f6077]">Final payout follows Beaura&apos;s completion and payment process.</p>
                       </div>
                     </div>
+
+                    <BookingReschedulePanel booking={b} viewerRole="mua" onChanged={() => fetchBookings()} />
 
                     {Number(b.discount_amount || 0) > 0 && (
                         <InfoCard
