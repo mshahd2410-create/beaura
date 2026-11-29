@@ -428,11 +428,14 @@ begin
   if p_decision not in ('approve','reject') then raise exception 'Decision must be approve or reject.'; end if;
   if nullif(btrim(p_reason),'') is null then raise exception 'A decision reason is required.'; end if;
 
-  select * into v_req from public.mua_tier_change_requests where id=p_request_id for update;
+  -- Lock artist first, then request, matching evaluator lock order.
+  select * into v_req from public.mua_tier_change_requests where id=p_request_id;
   if not found or v_req.status<>'pending' then raise exception 'This tier request is no longer pending.'; end if;
 
   select lower(nullif(beaura_tier,'')) into v_current
   from public.mua_profiles where id=v_req.mua_id for update;
+  select * into v_req from public.mua_tier_change_requests where id=p_request_id for update;
+  if not found or v_req.status<>'pending' then raise exception 'This tier request is no longer pending.'; end if;
   v_metrics:=public.compute_mua_tier_metrics_internal(v_req.mua_id);
 
   select t.tier_key into v_recommended
