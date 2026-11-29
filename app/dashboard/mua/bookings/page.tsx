@@ -746,7 +746,7 @@ export default function BookingsPage() {
                         />
 
                         <button
-                          onClick={() => updateStatus(b, "cancelled")
+                          onClick={() => updateStatus(b, "cancelled")}
                           disabled={updatingId === b.id}
                           className="rounded-full border border-[#eadff5] px-5 py-3 text-sm font-medium transition hover:border-red-200 hover:text-red-600 disabled:opacity-60"
                         >
