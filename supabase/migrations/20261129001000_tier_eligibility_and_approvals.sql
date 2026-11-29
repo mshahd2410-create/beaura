@@ -544,12 +544,8 @@ begin
 
   if p_decision='approve' then
     if v_req.request_type in ('assignment','upgrade') then
-      if v_recommended is null or (
-        select sort_order from public.beaura_tier_definitions where tier_key=v_recommended
-      ) < (
-        select sort_order from public.beaura_tier_definitions where tier_key=v_req.to_tier
-      ) then
-        raise exception 'The artist no longer meets the requested tier requirements. Refresh evaluations first.';
+      if v_recommended is distinct from v_req.to_tier then
+        raise exception 'The artist eligibility changed after this request. Refresh evaluations before deciding.';
       end if;
     else
       if v_req.to_tier is distinct from v_recommended then
