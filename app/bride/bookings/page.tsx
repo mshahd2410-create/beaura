@@ -8,6 +8,7 @@ import { createNotification } from "@/lib/createNotification";
 import { notifyBookingWhatsApp } from "@/lib/notifyWhatsApp";
 import { getBookingNumber } from "@/lib/bookingNumber";
 import ReportUserButton from "@/components/reports/ReportUserButton";
+import BookingReschedulePanel from "@/components/bookings/BookingReschedulePanel";
 
 type BookingStatus =
   | "pending"
@@ -731,6 +732,8 @@ export default function BrideBookings() {
                           {Number(b.remaining_balance || 0) > 0 && <p className="mt-1 text-xs text-[#6f6077]">Remaining: {formatMoney(b.remaining_balance)}</p>}
                         </div>
                       </div>
+
+                      <BookingReschedulePanel booking={b} viewerRole="bride" onChanged={() => loadBookings()} />
 
                       {b.financials && (
                         <details className="mt-3 rounded-2xl border border-[#eadff5] bg-white px-4 py-3">
