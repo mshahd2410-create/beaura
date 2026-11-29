@@ -144,7 +144,7 @@ function currentSection(pathname: string) {
   return "Admin workspace";
 }
 
-function SidebarContent({ pathname, onClose, mobile = false, onLogout }: {
+function SidebarContent({ pathname, badges, onClose, mobile = false, onLogout }: {
   pathname: string; badges: Record<string, number>; onClose?: () => void; mobile?: boolean; onLogout: () => void;
 }) {
   return (
