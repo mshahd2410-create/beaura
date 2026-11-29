@@ -38,6 +38,7 @@ const NAV_ITEMS = [
   { href: "/admin/activity-alerts", label: "Activity & Alerts", icon: ShieldAlert },
   { href: "/admin/payment-proofs", label: "Payment Proofs", icon: ReceiptText },
   { href: "/admin/pending-deposits", label: "Pending Deposits", icon: Wallet },
+  { href: "/admin/mua-debts", label: "MUA Debts", icon: Wallet },
   { href: "/admin/cancellation-requests", label: "Cancellation Requests", icon: Clock },
   { href: "/admin/wallets", label: "Wallets", icon: CreditCard },
   { href: "/admin/promotions", label: "Promotions", icon: Tag },
