@@ -87,11 +87,8 @@ create policy "Artists and admins read tier downgrade grace"
   on public.mua_tier_downgrade_grace for select to authenticated
   using (mua_id = auth.uid() or exists (select 1 from public.admins a where a.user_id = auth.uid()));
 
--- The six profile fields mirror the actual MUA Settings completion checklist.
--- Cancellation attribution is sourced from the existing cancellation request
--- actor role plus the booking audit row's before-status, so pending declines
--- are not counted as cancellations of confirmed bookings.
-create or replace function public.get_mua_tier_metrics(p_mua_id uuid)
+-- Shared internal metric source for the evaluator and guarded read RPC.
+create or replace function public.compute_mua_tier_metrics_internal(p_mua_id uuid)
 returns jsonb
 language plpgsql
 stable
@@ -107,55 +104,34 @@ declare
   v_confirmed integer := 0;
   v_mua_cancelled integer := 0;
   v_profile_completion integer := 0;
-  v_verified boolean := false;
-  v_checks boolean[];
 begin
-  if auth.uid() is null or not (
-    auth.uid() = p_mua_id
-    or exists (select 1 from public.admins a where a.user_id = auth.uid())
-  ) then
-    raise exception 'You are not allowed to view these tier metrics.';
-  end if;
+  select * into v_profile from public.mua_profiles where id=p_mua_id;
+  if not found then raise exception 'Makeup artist not found.'; end if;
+  select phone into v_phone from public.mua_private where id=p_mua_id;
 
-  select * into v_profile
-  from public.mua_profiles
-  where id = p_mua_id;
-
-  if not found then
-    raise exception 'Makeup artist not found.';
-  end if;
-
-  select mp.phone into v_phone
-  from public.mua_private mp
-  where mp.id = p_mua_id;
-
-  v_verified := coalesce(v_profile.verified, false);
-  v_checks := array[
-    nullif(btrim(coalesce(v_phone,'')), '') is not null,
-    nullif(btrim(coalesce(v_profile.instagram,'')), '') is not null,
-    nullif(btrim(coalesce(v_profile.bio,'')), '') is not null,
-    nullif(btrim(coalesce(v_profile.experience,'')), '') is not null,
-    v_profile.experience_years is not null,
-    coalesce(cardinality(v_profile.cities), 0) > 0
-  ];
-  select round((count(*) filter (where x)::numeric / 6) * 100)::integer
-    into v_profile_completion
-  from unnest(v_checks) as x;
+  -- Match the weighted profile-completion score already used on the MUA dashboard.
+  v_profile_completion :=
+    (case when v_profile.first_name is not null and v_profile.last_name is not null
+                and nullif(btrim(coalesce(v_profile.bio,'')),'') is not null
+                and nullif(btrim(coalesce(v_profile.instagram,'')),'') is not null then 20 else 0 end)
+    + (case when nullif(btrim(coalesce(v_profile.experience,'')),'') is not null
+                and v_profile.experience_years is not null then 10 else 0 end)
+    + (case when coalesce(cardinality(v_profile.cities),0)>0 then 10 else 0 end)
+    + (case when exists(select 1 from public.mua_services s where s.mua_id=p_mua_id and coalesce(s.price,0)>0 and coalesce(s.duration_minutes,0)>0) then 25 else 0 end)
+    + (case when (select count(*) from public.mua_portfolio p where p.mua_id=p_mua_id)>=5 then 20 else 0 end)
+    + (case when exists(select 1 from public.mua_service_locations l where l.mua_id=p_mua_id and l.is_accepted=true) then 10 else 0 end)
+    + (case when nullif(btrim(coalesce(v_phone,'')),'') is not null then 5 else 0 end);
 
   select count(*)::integer into v_completed
   from public.bookings b
-  where b.mua_id = p_mua_id
-    and lower(coalesce(b.status,'')) = 'completed'
-    and coalesce(b.booking_date::timestamp, b.created_at) >= now() - interval '12 months';
+  where b.mua_id=p_mua_id and lower(coalesce(b.status,''))='completed'
+    and coalesce(b.booking_date::timestamp,b.created_at)>=now()-interval '12 months';
 
-  select count(*)::integer, avg(r.rating)::numeric
-    into v_reviews, v_rating
-  from public.mua_reviews r
-  join public.bookings b on b.id = r.booking_id
-  where r.mua_id = p_mua_id
-    and r.booking_id is not null
-    and lower(coalesce(b.status,'')) = 'completed'
-    and r.created_at >= now() - interval '12 months';
+  select count(*)::integer,avg(r.rating)::numeric into v_reviews,v_rating
+  from public.mua_reviews r join public.bookings b on b.id=r.booking_id
+  where r.mua_id=p_mua_id and r.booking_id is not null
+    and lower(coalesce(b.status,''))='completed'
+    and r.created_at>=now()-interval '12 months';
 
   select count(*)::integer into v_confirmed
   from public.bookings b
@@ -163,41 +139,37 @@ begin
     and coalesce(b.booking_date::timestamp,b.created_at)>=now()-interval '12 months'
     and (
       lower(coalesce(b.status,'')) in ('confirmed','completed')
-      or (
-        lower(coalesce(b.status,'')) like 'cancelled%'
-        and exists (
-          select 1 from public.admin_audit_logs al
-          where al.table_name='bookings' and al.record_id=b.id::text
-            and al.changed_fields #>> '{status,before}' in ('confirmed','completed')
-        )
-      )
+      or (lower(coalesce(b.status,'')) like 'cancelled%' and exists (
+        select 1 from public.booking_cancellation_requests cr
+        join public.admin_audit_logs al on al.table_name='bookings'
+          and al.record_id=b.id::text
+          and al.changed_fields #>> '{status,before}' in ('confirmed','completed')
+        where cr.booking_id=b.id and cr.requested_by_role='mua'
+          and cr.requested_at>=now()-interval '12 months'
+      ))
     );
 
   select count(distinct b.id)::integer into v_mua_cancelled
   from public.bookings b
-  join public.booking_cancellation_requests cr on cr.booking_id = b.id
-  join public.admin_audit_logs al
-    on al.table_name = 'bookings'
-   and al.record_id = b.id::text
-   and al.changed_fields #>> '{status,before}' in ('confirmed','completed')
-  where b.mua_id = p_mua_id
-    and cr.requested_by_role = 'mua'
-    and cr.requested_at >= now() - interval '12 months'
-    and coalesce(b.booking_date::timestamp, b.created_at) >= now() - interval '12 months';
+  join public.booking_cancellation_requests cr on cr.booking_id=b.id
+  join public.admin_audit_logs al on al.table_name='bookings'
+    and al.record_id=b.id::text
+    and al.changed_fields #>> '{status,before}' in ('confirmed','completed')
+  where b.mua_id=p_mua_id
+    and (cr.requested_by_role='mua' or lower(coalesce(cr.reason,'')) like '%no-show%' or lower(coalesce(cr.reason,'')) like '%no show%')
+    and cr.requested_at>=now()-interval '12 months'
+    and coalesce(b.booking_date::timestamp,b.created_at)>=now()-interval '12 months';
 
   return jsonb_build_object(
-    'completed_bookings', v_completed,
-    'review_count', v_reviews,
-    'average_rating', v_rating,
-    'confirmed_bookings', v_confirmed,
-    'mua_cancellations', v_mua_cancelled,
-    'cancellation_rate', case when v_confirmed > 0 then round((v_mua_cancelled::numeric / v_confirmed) * 100, 2) else null end,
-    'profile_completion', v_profile_completion,
-    'verified', v_verified,
-    'period', 'rolling_12_months'
+    'completed_bookings',v_completed,'review_count',v_reviews,'average_rating',v_rating,
+    'confirmed_bookings',v_confirmed,'mua_cancellations',v_mua_cancelled,
+    'cancellation_rate',case when v_confirmed>0 then round(v_mua_cancelled::numeric/v_confirmed*100,2) else null end,
+    'profile_completion',v_profile_completion,'verified',coalesce(v_profile.verified,false),
+    'period','rolling_12_months'
   );
 end;
 $function$;
+
 
 -- Internal evaluator. It creates recommendations, never changes an artist's tier.
 create or replace function public.evaluate_one_mua_tier(p_mua_id uuid)
@@ -377,89 +349,6 @@ begin
 
   return jsonb_build_object('mua_id',p_mua_id,'current_tier',v_current,
     'recommended_tier',v_recommended,'metrics',v_metrics);
-end;
-$function$;
-
--- This helper is only called by the evaluator. It does not rely on auth.uid().
-create or replace function public.compute_mua_tier_metrics_internal(p_mua_id uuid)
-returns jsonb
-language plpgsql
-stable
-security definer
-set search_path = pg_catalog, public
-as $function$
-declare
-  v_profile public.mua_profiles%rowtype;
-  v_phone text;
-  v_completed integer := 0;
-  v_reviews integer := 0;
-  v_rating numeric;
-  v_confirmed integer := 0;
-  v_mua_cancelled integer := 0;
-  v_profile_completion integer := 0;
-begin
-  select * into v_profile from public.mua_profiles where id=p_mua_id;
-  if not found then raise exception 'Makeup artist not found.'; end if;
-  select phone into v_phone from public.mua_private where id=p_mua_id;
-
-  -- Match the weighted profile-completion score already used on the MUA dashboard.
-  v_profile_completion :=
-    (case when v_profile.first_name is not null and v_profile.last_name is not null
-                and nullif(btrim(coalesce(v_profile.bio,'')),'') is not null
-                and nullif(btrim(coalesce(v_profile.instagram,'')),'') is not null then 20 else 0 end)
-    + (case when nullif(btrim(coalesce(v_profile.experience,'')),'') is not null
-                and v_profile.experience_years is not null then 10 else 0 end)
-    + (case when coalesce(cardinality(v_profile.cities),0)>0 then 10 else 0 end)
-    + (case when exists(select 1 from public.mua_services s where s.mua_id=p_mua_id and coalesce(s.price,0)>0 and coalesce(s.duration_minutes,0)>0) then 25 else 0 end)
-    + (case when (select count(*) from public.mua_portfolio p where p.mua_id=p_mua_id)>=5 then 20 else 0 end)
-    + (case when exists(select 1 from public.mua_service_locations l where l.mua_id=p_mua_id and l.is_accepted=true) then 10 else 0 end)
-    + (case when nullif(btrim(coalesce(v_phone,'')),'') is not null then 5 else 0 end);
-
-  select count(*)::integer into v_completed
-  from public.bookings b
-  where b.mua_id=p_mua_id and lower(coalesce(b.status,''))='completed'
-    and coalesce(b.booking_date::timestamp,b.created_at)>=now()-interval '12 months';
-
-  select count(*)::integer,avg(r.rating)::numeric into v_reviews,v_rating
-  from public.mua_reviews r join public.bookings b on b.id=r.booking_id
-  where r.mua_id=p_mua_id and r.booking_id is not null
-    and lower(coalesce(b.status,''))='completed'
-    and r.created_at>=now()-interval '12 months';
-
-  select count(*)::integer into v_confirmed
-  from public.bookings b
-  where b.mua_id=p_mua_id
-    and coalesce(b.booking_date::timestamp,b.created_at)>=now()-interval '12 months'
-    and (
-      lower(coalesce(b.status,'')) in ('confirmed','completed')
-      or (lower(coalesce(b.status,'')) like 'cancelled%' and exists (
-        select 1 from public.booking_cancellation_requests cr
-        join public.admin_audit_logs al on al.table_name='bookings'
-          and al.record_id=b.id::text
-          and al.changed_fields #>> '{status,before}' in ('confirmed','completed')
-        where cr.booking_id=b.id and cr.requested_by_role='mua'
-          and cr.requested_at>=now()-interval '12 months'
-      ))
-    );
-
-  select count(distinct b.id)::integer into v_mua_cancelled
-  from public.bookings b
-  join public.booking_cancellation_requests cr on cr.booking_id=b.id
-  join public.admin_audit_logs al on al.table_name='bookings'
-    and al.record_id=b.id::text
-    and al.changed_fields #>> '{status,before}' in ('confirmed','completed')
-  where b.mua_id=p_mua_id
-    and (cr.requested_by_role='mua' or lower(coalesce(cr.reason,'')) like '%no-show%' or lower(coalesce(cr.reason,'')) like '%no show%')
-    and cr.requested_at>=now()-interval '12 months'
-    and coalesce(b.booking_date::timestamp,b.created_at)>=now()-interval '12 months';
-
-  return jsonb_build_object(
-    'completed_bookings',v_completed,'review_count',v_reviews,'average_rating',v_rating,
-    'confirmed_bookings',v_confirmed,'mua_cancellations',v_mua_cancelled,
-    'cancellation_rate',case when v_confirmed>0 then round(v_mua_cancelled::numeric/v_confirmed*100,2) else null end,
-    'profile_completion',v_profile_completion,'verified',coalesce(v_profile.verified,false),
-    'period','rolling_12_months'
-  );
 end;
 $function$;
 
