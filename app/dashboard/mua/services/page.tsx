@@ -17,6 +17,7 @@ type Service = {
   name: string;
   price: number;
   duration_minutes: number;
+  is_trial: boolean;
   group_pricing_enabled: boolean;
   group_tiers: GroupTier[];
 };
@@ -25,6 +26,7 @@ type DraftService = {
   name: string;
   price: string;
   duration_minutes: string;
+  is_trial: boolean;
   group_pricing_enabled: boolean;
   group_tiers: GroupTier[];
 };
@@ -83,6 +85,7 @@ const emptyService: DraftService = {
   name: "",
   price: "",
   duration_minutes: "60",
+  is_trial: false,
   group_pricing_enabled: false,
   group_tiers: [],
 };
@@ -401,6 +404,7 @@ export default function ServicesPage() {
           name: service.name.trim(),
           price: Number(service.price) || 0,
           duration_minutes: Number(service.duration_minutes) || 60,
+          is_trial: service.is_trial,
           group_pricing_enabled: service.group_pricing_enabled,
         })
         .eq("id", service.id);
@@ -491,6 +495,7 @@ export default function ServicesPage() {
           name: newService.name.trim(),
           price: Number(newService.price),
           duration_minutes: Number(newService.duration_minutes) || 60,
+          is_trial: newService.is_trial,
           group_pricing_enabled: newService.group_pricing_enabled,
         })
         .select()
@@ -808,6 +813,29 @@ export default function ServicesPage() {
                     </div>
                   </div>
 
+                  <div className="mt-5 rounded-2xl border border-[#eadff5] bg-white p-4">
+                    <label className="flex cursor-pointer items-start gap-3">
+                      <input
+                        type="checkbox"
+                        checked={service.is_trial}
+                        onChange={(e) =>
+                          setServices((prev) =>
+                            prev.map((item) =>
+                              item.id === service.id
+                                ? { ...item, is_trial: e.target.checked }
+                                : item
+                            )
+                          )
+                        }
+                        className="mt-1 h-4 w-4 accent-purple-700"
+                      />
+                      <span>
+                        <span className="block text-sm font-medium text-[#171018]">Trial Makeup appointment</span>
+                        <span className="mt-1 block text-xs leading-5 text-[#7d6e86]">Label this service as a makeup trial so brides can identify and book it separately.</span>
+                      </span>
+                    </label>
+                  </div>
+
                   <div className="mt-5 border-t border-[#efe6f7] pt-5">
                     <label className="flex cursor-pointer items-start gap-3">
                       <input
@@ -980,6 +1008,23 @@ export default function ServicesPage() {
                     <option value="150">150 min</option>
                   </select>
                 </Field>
+              </div>
+
+              <div className="rounded-2xl border border-[#eadff5] bg-[#fffafc] p-4">
+                <label className="flex cursor-pointer items-start gap-3">
+                  <input
+                    type="checkbox"
+                    checked={newService.is_trial}
+                    onChange={(e) =>
+                      setNewService((prev) => ({ ...prev, is_trial: e.target.checked }))
+                    }
+                    className="mt-1 h-4 w-4 accent-purple-700"
+                  />
+                  <span>
+                    <span className="block text-sm font-medium text-[#171018]">Trial Makeup appointment</span>
+                    <span className="mt-1 block text-xs leading-5 text-[#7d6e86]">Mark this as a trial service. Brides will see a Trial Makeup label when booking.</span>
+                  </span>
+                </label>
               </div>
 
               <div className="border-t border-[#efe6f7] pt-4">
