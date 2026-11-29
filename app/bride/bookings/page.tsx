@@ -799,8 +799,8 @@ export default function BrideBookings() {
 
                       {b.completed_by_bride && !b.completed_by_mua && (
                         <p className="mt-4 rounded-2xl border border-amber-100 bg-amber-50 p-4 text-sm text-amber-700">
-                          You confirmed completion. Waiting for the MUA to
-                          confirm before payout is released.
+                          Your booking is completed. The MUA can confirm her
+                          side independently; this does not affect payment.
                         </p>
                       )}
 
