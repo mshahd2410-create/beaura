@@ -97,6 +97,8 @@ export default function AdminBookingsPage() {
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [pageError, setPageError] = useState<string | null>(null);
+  const [reminderLinks, setReminderLinks] = useState<Record<string, { brideUrl: string; muaUrl: string }>>({});
+  const [reminderLoadingId, setReminderLoadingId] = useState<string | null>(null);
 
   const [cancelBooking, setCancelBooking] = useState<Booking | null>(null);
   const [cancelReason, setCancelReason] = useState("");
@@ -219,6 +221,28 @@ export default function AdminBookingsPage() {
       setPageError(error instanceof Error ? error.message : String(error));
     } finally {
       setUpdatingId(null);
+    }
+  }
+
+  async function prepareEventDayReminders(id: string) {
+    setReminderLoadingId(id);
+    setPageError(null);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (!token) throw new Error("Your admin session expired. Please sign in again.");
+      const response = await fetch("/api/admin/event-day-reminders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ bookingId: id }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.success) throw new Error(result.error || "Could not prepare WhatsApp reminders.");
+      setReminderLinks((prev) => ({ ...prev, [id]: { brideUrl: result.brideUrl, muaUrl: result.muaUrl } }));
+    } catch (error) {
+      setPageError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setReminderLoadingId(null);
     }
   }
 
@@ -565,7 +589,46 @@ export default function AdminBookingsPage() {
       </div>
 
       <div className="rounded-[2rem] border border-[#eadff5] bg-white p-5 shadow-sm">
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+        <div className="rounded-[2rem] border border-[#eadff5] bg-white p-5 shadow-sm">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-xs uppercase tracking-[0.18em] text-purple-700">Event-day follow-up</p>
+            <h2 className="mt-2 text-2xl font-light tracking-[-0.05em]">Today’s WhatsApp reminders</h2>
+            <p className="mt-1 text-sm text-[#6f6077]">Prepare a personal reminder for the bride and artist. Review and send each message manually in WhatsApp.</p>
+          </div>
+          <span className="text-xs text-[#8a7d91]">Egypt time · {new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", day: "numeric", month: "short", year: "numeric" }).format(new Date())}</span>
+        </div>
+        {(() => {
+          const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+          const todaysBookings = bookings.filter((booking) => booking.booking_date === today && normalizeStatus(booking.status) === "confirmed");
+          return todaysBookings.length ? (
+            <div className="mt-4 space-y-3">
+              {todaysBookings.map((booking) => (
+                <div key={booking.id} className="flex flex-col gap-3 rounded-2xl border border-[#eadff5] bg-[#fffafc] p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="font-medium text-[#171018]">{getBrideName(booking)} <span className="text-[#8a7d91]">with</span> {getMuaName(booking)}</p>
+                    <p className="mt-1 text-xs text-[#8a7d91]">{booking.service?.name || "Beauty service"} · {booking.booking_time || "Time not set"} · #{getBookingNumber(booking.booking_reference)}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {!reminderLinks[booking.id] ? (
+                      <button type="button" onClick={() => prepareEventDayReminders(booking.id)} disabled={reminderLoadingId === booking.id} className="rounded-full bg-[#171018] px-4 py-2 text-sm text-white disabled:opacity-50">
+                        {reminderLoadingId === booking.id ? "Preparing..." : "Prepare reminders"}
+                      </button>
+                    ) : (
+                      <>
+                        <a href={reminderLinks[booking.id].brideUrl} target="_blank" rel="noopener noreferrer" className="rounded-full border border-[#eadff5] bg-white px-4 py-2 text-sm text-[#6f6077]">WhatsApp bride</a>
+                        <a href={reminderLinks[booking.id].muaUrl} target="_blank" rel="noopener noreferrer" className="rounded-full border border-purple-200 bg-white px-4 py-2 text-sm text-purple-700">WhatsApp MUA</a>
+                      </>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : <p className="mt-4 rounded-2xl bg-[#fffafc] p-4 text-sm text-[#8a7d91]">No confirmed bookings scheduled for today.</p>;
+        })()}
+      </div>
+
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="relative w-full xl:max-w-md">
             <Search
               className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8a7d91]"
