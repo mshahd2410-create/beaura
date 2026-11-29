@@ -42,7 +42,7 @@ type Booking = {
 };
 
 type BrideProfile = { id: string; first_name: string | null; last_name: string | null; phone: string | null };
-type QueueFilter = "all" | "repayment" | "overdue" | "decision";
+type QueueFilter = "all" | "debt" | "decision";
 
 export default function CancellationRequestsPage() {
   const [requests, setRequests] = useState<CancellationRequest[]>([]);
@@ -120,17 +120,10 @@ export default function CancellationRequestsPage() {
     return () => { void supabase.removeChannel(channel); };
   }, [load]);
 
-  const now = Date.now();
-  const isOverdue = (request: CancellationRequest) =>
-    request.repayment_status === "overdue" ||
-    (request.repayment_status === "pending" && !!request.repayment_deadline &&
-      new Date(request.repayment_deadline).getTime() < now);
-
   const counts = useMemo(() => ({
     all: requests.length,
-    repayment: requests.filter((r) => r.repayment_status === "pending").length,
-    overdue: requests.filter(isOverdue).length,
-    decision: requests.filter((r) => r.request_status === "awaiting_admin_decision" || r.repayment_status === "received").length,
+    debt: requests.filter((r) => Number(r.mua_repayment_amount || 0) > 0).length,
+    decision: requests.filter((r) => r.request_status === "awaiting_admin_decision").length,
   }), [requests]);
 
   const visibleRequests = useMemo(() => {
@@ -145,8 +138,7 @@ export default function CancellationRequestsPage() {
       ].some((value) => String(value || "").toLowerCase().includes(term));
       const matchesFilter =
         filter === "all" ||
-        (filter === "repayment" && request.repayment_status === "pending") ||
-        (filter === "overdue" && isOverdue(request)) ||
+        (filter === "debt" && Number(request.mua_repayment_amount || 0) > 0) ||
         (filter === "decision" && (request.request_status === "awaiting_admin_decision" || request.repayment_status === "received"));
       return matchesSearch && matchesFilter;
     });
@@ -191,8 +183,7 @@ export default function CancellationRequestsPage() {
 
   const filters: { id: QueueFilter; label: string; count: number }[] = [
     { id: "all", label: "All requests", count: counts.all },
-    { id: "repayment", label: "Awaiting repayment", count: counts.repayment },
-    { id: "overdue", label: "Overdue", count: counts.overdue },
+    { id: "debt", label: "MUA debt created", count: counts.debt },
     { id: "decision", label: "Ready for decision", count: counts.decision },
   ];
 
@@ -204,7 +195,7 @@ export default function CancellationRequestsPage() {
             <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#a36f8c]">Beaura · Admin operations</p>
             <h1 className="mt-3 text-3xl font-light tracking-[-0.06em] sm:text-5xl">Cancellation queue</h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-[#756975]">
-              Review cancellation requests, track the MUA’s 48-hour deposit repayment window, and record the final admin decision.
+              Review cancellation requests and record the bride refund decision. MUA cancellation debts are tracked separately and recovered through future deposit transfers or direct repayment.
             </p>
           </div>
           <button onClick={() => void load()} disabled={loading} className="inline-flex items-center justify-center gap-2 self-start rounded-full border border-[#eadfe5] bg-white px-5 py-3 text-sm font-medium text-[#4f4050] transition hover:border-[#c9a9ba] disabled:opacity-50 lg:self-auto">
@@ -214,8 +205,8 @@ export default function CancellationRequestsPage() {
         <div className="grid grid-cols-2 divide-x divide-y divide-[#f0e7ed] border-t border-[#f0e7ed] sm:grid-cols-4 sm:divide-y-0">
           {[
             { label: "Open requests", value: counts.all, icon: ShieldCheck },
-            { label: "Awaiting repayment", value: counts.repayment, icon: Clock3 },
-            { label: "Past deadline", value: counts.overdue, icon: AlertCircle },
+            { label: "MUA debts created", value: counts.debt, icon: Clock3 },
+            { label: "Ready for review", value: counts.decision, icon: AlertCircle },
             { label: "Ready for decision", value: counts.decision, icon: CheckCircle2 },
           ].map((item) => {
             const Icon = item.icon;
@@ -294,13 +285,13 @@ export default function CancellationRequestsPage() {
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-full bg-[#f8eff5] px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-[#976b83]">{request.requested_by_role} request</span>
-                      <span className={`rounded-full px-3 py-1 text-[11px] font-medium ${overdue ? "bg-red-50 text-red-700" : "bg-[#f6f3f6] text-[#6e626d]"}`}>{overdue ? "Repayment overdue" : request.request_status.replaceAll("_", " ")}</span>
+                      <span className={`rounded-full px-3 py-1 text-[11px] font-medium $bg-[#f6f3f6] text-[#6e626d]`}>{request.request_status.replaceAll("_", " ")}</span>
                     </div>
                     <h2 className="mt-3 text-xl font-medium tracking-tight text-[#2b202a]">Order #{request.booking_id.slice(0, 8).toUpperCase()}</h2>
                     <p className="mt-1 text-xs text-[#988b96]">Requested {new Date(request.requested_at).toLocaleString()}</p>
                   </div>
                   <div className="rounded-2xl bg-[#fff8fb] px-5 py-3 sm:min-w-[190px] sm:text-right">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#a08798]">MUA repayment due</p>
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#a08798]">MUA debt created</p>
                     <p className="mt-1 text-2xl font-semibold tabular-nums text-[#332733]">{money(request.mua_repayment_amount)}</p>
                   </div>
                 </div>
@@ -318,12 +309,11 @@ export default function CancellationRequestsPage() {
                 </div>
 
                 <div className="mx-5 rounded-2xl border border-[#f0e7ed] bg-[#fffafc] p-4 sm:mx-6">
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#8e7e8b]">48-hour repayment window</p>
-                    <p className={`text-sm font-medium ${overdue ? "text-red-700" : "text-[#514451]"}`}>{deadline ? `${overdue ? "Overdue since" : "Deadline"} · ${deadline.toLocaleString()}` : "No repayment deadline recorded"}</p>
-                  </div>
-                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#eee5eb]"><div className={`h-full rounded-full ${overdue ? "w-full bg-red-400" : request.repayment_status === "received" ? "w-full bg-emerald-400" : "w-1/2 bg-[#c49ab1]"}`} /></div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#8e7e8b]">Cancellation details</p>
                   <p className="mt-3 text-sm leading-6 text-[#756975]">{request.reason || "No cancellation reason was provided."}</p>
+                  {Number(request.mua_repayment_amount || 0) > 0
+                    ? <p className="mt-2 text-sm leading-6 text-[#756975]">A debt has been recorded for the amount transferred to the MUA. It is managed separately in the MUA Debts section.</p>
+                    : <p className="mt-2 text-sm leading-6 text-[#756975]">No MUA debt was created for this cancellation.</p>}
                 </div>
 
                 <div className="space-y-3 p-5 sm:p-6">
@@ -337,7 +327,7 @@ export default function CancellationRequestsPage() {
                     {request.refund_status === "refunded" && <span className="inline-flex items-center rounded-full bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">Money transferred</span>}
                     {request.admin_decision === "cancel_with_no_refund" && <span className="inline-flex items-center rounded-full bg-[#f6f3f6] px-4 py-3 text-sm font-medium text-[#6e626d]">No refund needed</span>}
                   </div>
-                  {!request.admin_decision && !canDecide && <p className="text-right text-xs text-[#9a8d98]">Admin decision unlocks when repayment is received, overdue, or the request reaches awaiting admin decision.</p>}
+                  {!request.admin_decision && !canDecide && <p className="text-right text-xs text-[#9a8d98]">This request is not yet ready for an admin decision.</p>}
                   {request.admin_decision === "cancel_and_refunded" && request.refund_status === "pending" && <p className="text-right text-xs text-[#8b7d89]">Refund approved. Click “Money transferred” only after you have actually sent the refund.</p>}
                 </div>
               </article>
