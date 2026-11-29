@@ -295,8 +295,7 @@ export default function AdminWalletRequestsPage() {
         </h1>
 
         <p className="mt-4 max-w-2xl text-sm leading-7 text-[#6f6077]">
-          Review bride cash refund requests and MUA payout requests from one
-          place.
+          Review bride cash refund requests. Legacy MUA payout requests remain visible for reference only and are no longer processed through this page.
         </p>
       </div>
 
@@ -443,7 +442,7 @@ export default function AdminWalletRequestsPage() {
                   )}
                 </div>
 
-                {request.status === "pending" && (
+                {request.status === "pending" && request.user_type === "bride" && (
                   <div className="flex shrink-0 flex-wrap gap-3">
                     <button
                       type="button"
