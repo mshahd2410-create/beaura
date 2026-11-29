@@ -90,6 +90,7 @@ export default function TermsPage() {
           <h1 className="mt-5 max-w-3xl text-6xl font-light leading-[0.94] tracking-[-0.08em] sm:text-7xl">Terms & conditions.</h1>
           <p className="mt-6 max-w-2xl text-sm leading-7 text-[#655968]">The guidelines for using Beaura, requesting bookings and working with makeup artists.</p>
           <p className="mt-6 text-xs text-[#76677f]">Last updated: 18 November 2026</p>
+          <Link href="/terms/ar" className="mt-4 inline-block text-sm text-purple-700 underline underline-offset-4">اقرئي الشروط والأحكام بالعربية</Link>
         </div>
       </section>
       <div className="mx-auto grid max-w-6xl gap-12 px-5 py-16 sm:px-8 lg:grid-cols-[230px_1fr]">

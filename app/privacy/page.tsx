@@ -22,7 +22,7 @@ const sections = [
   },
   {
     title: "Information shared with others",
-    body: "Some information must be shared to provide the service. The makeup artist handling a booking receives the relevant service, date, time, address, location notes and contact details needed to assess and perform the appointment. Beaura may share or make information available to hosting, database, map/location, communications, customer-support, security and payment service providers where needed to operate the platform. We do not sell personal information. We do not permit service providers to use booking information for unrelated purposes except as allowed by law or the relevant service arrangement."
+    body: "Some information must be shared to provide the service. The makeup artist handling a booking receives the relevant service, date, time, address, location notes and contact details needed to assess and perform the appointment. Beaura uses technology providers identified in the current application, including Supabase for authentication, database and file storage; Vercel for application hosting and analytics; Google Maps for location and map features; Resend for transactional email; Meta WhatsApp Business for WhatsApp notifications; and Tawk.to for live customer support. InstaPay and mobile-wallet providers may separately process payment information under their own terms. These providers may process information on Beaura's behalf or independently as part of their services. We do not sell personal information. We do not permit service providers to use booking information for unrelated purposes except as allowed by law or the relevant service arrangement."
   },
   {
     title: "Payments",
@@ -46,7 +46,7 @@ const sections = [
   },
   {
     title: "Your choices and requests",
-    body: "Subject to applicable law and any lawful exceptions, you may request information about personal data held about you, access or obtain a copy, correct or update inaccurate information, request erasure, ask for processing to be restricted, withdraw consent where processing relies on consent, or object to processing in circumstances provided by law. You may also request information about a personal-data incident affecting you. Contact beaura.eg@gmail.com and describe your request; we may need to verify your identity. Some records may need to be retained where required or permitted for legal, accounting, security, fraud-prevention or dispute purposes. Requests will be handled within the timeframes and conditions required by applicable Egyptian law."
+    body: "Subject to applicable law and any lawful exceptions, you may request information about personal data held about you, access or obtain a copy, correct or update inaccurate information, request erasure, ask for processing to be restricted, withdraw consent where processing relies on consent, or object to processing in circumstances provided by law. Submit a request by emailing beaura.eg@gmail.com with the account email address, the type of request and enough information to identify the relevant account or booking. Do not include passwords, one-time passcodes or full payment-card details. Beaura may ask for additional information to verify your identity before acting. The request is then reviewed by the Beaura team, which may ask for clarification, assess any legal or operational retention requirements, and reply by email with the outcome or any reason the request cannot be fully completed. Some records may need to be retained where required or permitted for legal, accounting, security, fraud-prevention or dispute purposes. Requests will be handled within the timeframes and conditions required by applicable Egyptian law."
   },
   {
     title: "Children",
@@ -79,6 +79,7 @@ export default function PrivacyPage() {
           <h1 className="mt-5 max-w-3xl text-6xl font-light leading-[0.94] tracking-[-0.08em] sm:text-7xl">Privacy policy.</h1>
           <p className="mt-6 max-w-2xl text-sm leading-7 text-[#655968]">How Beaura handles information when you browse artists, create an account and manage bookings.</p>
           <p className="mt-6 text-xs text-[#76677f]">Last updated: 18 November 2026</p>
+          <Link href="/privacy/ar" className="mt-4 inline-block text-sm text-purple-700 underline underline-offset-4">اقرئي سياسة الخصوصية بالعربية</Link>
         </div>
       </section>
       <div className="mx-auto grid max-w-6xl gap-12 px-5 py-16 sm:px-8 lg:grid-cols-[230px_1fr]">
