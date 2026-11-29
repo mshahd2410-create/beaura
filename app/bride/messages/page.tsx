@@ -63,11 +63,6 @@ export default function BrideMessagesPage() {
         created_at,
         bride_id,
         mua_id,
-        mua_profiles (
-          id,
-          first_name,
-          last_name
-        ),
         messages (
           content,
           created_at,
@@ -86,8 +81,25 @@ export default function BrideMessagesPage() {
     }
 
     if (data) {
+      const muaIds = [...new Set(data.map((conv: any) => conv.mua_id).filter(Boolean))];
+      let muaProfiles: any[] = [];
+
+      if (muaIds.length > 0) {
+        const { data: profileRows, error: profileError } = await supabase
+          .from("mua_profiles")
+          .select("id, first_name, last_name")
+          .in("id", muaIds);
+
+        if (profileError) {
+          console.error("Could not load makeup artist names:", profileError);
+        } else {
+          muaProfiles = profileRows || [];
+        }
+      }
+
       const normalized = data.map((conv: any) => ({
         ...conv,
+        mua_profiles: muaProfiles.find((profile: any) => profile.id === conv.mua_id) || null,
         messages: (conv.messages || []).sort(
           (a: any, b: any) =>
             new Date(b.created_at).getTime() -
