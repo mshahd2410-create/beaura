@@ -27,6 +27,7 @@ type DashboardStats = {
   supportTickets: number;
   bookings: number;
   pendingDeposits: number;
+  outstandingMuaDebts: number;
   cancellationRequests: number;
   promotions: number;
   reports: number;
@@ -62,6 +63,7 @@ export default function AdminDashboardPage() {
     supportTickets: 0,
     bookings: 0,
     pendingDeposits: 0,
+    outstandingMuaDebts: 0,
     cancellationRequests: 0,
     promotions: 0,
     reports: 0,
@@ -119,6 +121,7 @@ export default function AdminDashboardPage() {
       supportTickets,
       bookings,
       pendingDeposits,
+      outstandingMuaDebts,
       cancellationRequests,
       promotions,
       reports,
@@ -129,7 +132,8 @@ export default function AdminDashboardPage() {
       getCount("support_tickets", (q) => q.eq("status", "open")),
       getCount("bookings"),
       getCount("booking_deposit_transfers", (q) => q.eq("status", "pending")),
-      getCount("booking_cancellation_requests", (q) => q.in("request_status", ["requested", "awaiting_mua_repayment", "awaiting_admin_decision"])),
+      getCount("mua_debts", (q) => q.gt("remaining_amount", 0)),
+      getCount("booking_cancellation_requests", (q) => q.in("request_status", ["requested", "awaiting_admin_decision"])),
       getCount("promo_codes"),
       getCount("reports", (q) => q.neq("status", "resolved")),
     ]);
@@ -141,6 +145,7 @@ export default function AdminDashboardPage() {
       supportTickets,
       bookings,
       pendingDeposits,
+      outstandingMuaDebts,
       cancellationRequests,
       promotions,
       reports,
@@ -202,11 +207,18 @@ export default function AdminDashboardPage() {
       href: "/admin/pending-deposits",
     },
     {
-      title: "Cancellation requests",
+      title: "Booking recovery",
       value: stats.cancellationRequests,
-      description: "Requests awaiting repayment or admin decision",
+      description: "Cancellations awaiting an admin decision",
       icon: Clock,
       href: "/admin/cancellation-requests",
+    },
+    {
+      title: "MUA debts",
+      value: stats.outstandingMuaDebts,
+      description: "Outstanding artist debts to recover",
+      icon: Wallet,
+      href: "/admin/mua-debts",
     },
     {
       title: "Promotions",
@@ -245,8 +257,7 @@ export default function AdminDashboardPage() {
             </h1>
 
             <p className="mt-4 max-w-2xl text-sm leading-7 text-[#6f6077]">
-              Monitor approvals, clients, artists, bookings, payout requests,
-              promotions, support, and reports in one clean place.
+              Run Beaura from one place: manage people and bookings, resolve recovery cases, oversee deposits and debts, and keep customer care moving.
             </p>
           </div>
 
@@ -360,9 +371,18 @@ export default function AdminDashboardPage() {
                   show={stats.cancellationRequests > 0}
                   emptyText="No open cancellation requests."
                   title={`${stats.cancellationRequests} cancellation request${stats.cancellationRequests === 1 ? "" : "s"}`}
-                  text="Review repayment and refund decisions."
+                  text="Coordinate cancellation decisions and next steps for the bride."
                   href="/admin/cancellation-requests"
                   badge="Review"
+                />
+
+                <AttentionItem
+                  show={stats.outstandingMuaDebts > 0}
+                  emptyText="No outstanding MUA debts."
+                  title={`${stats.outstandingMuaDebts} outstanding MUA debt${stats.outstandingMuaDebts === 1 ? "" : "s"}`}
+                  text="Review repayment history and recover debt from future deposit transfers."
+                  href="/admin/mua-debts"
+                  badge="Finance"
                 />
 
                 <AttentionItem
@@ -401,7 +421,8 @@ export default function AdminDashboardPage() {
               <div className="mt-6 grid gap-3">
                 <Shortcut href="/admin/approvals" label="MUA Approval Queue" />
                 <Shortcut href="/admin/pending-deposits" label="Pending Deposits" />
-                <Shortcut href="/admin/cancellation-requests" label="Cancellation Requests" />
+                <Shortcut href="/admin/cancellation-requests" label="Booking Recovery" />
+                <Shortcut href="/admin/mua-debts" label="MUA Debts & Repayments" />
                 <Shortcut href="/admin/brides" label="Manage Clients" />
                 <Shortcut href="/admin/muas" label="Manage MUAs" />
                 <Shortcut href="/admin/artist-monitoring" label="Artist Monitoring" />
