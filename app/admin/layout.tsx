@@ -8,7 +8,7 @@ import {
   LayoutDashboard, Users, UserCheck, CalendarCheck, MessageSquare,
   Clock3, BarChart3, Settings, Menu, X, Wallet, LogOut, Tag,
   CreditCard, ReceiptText, Activity, History, ShieldAlert,
-  Banknote, ClipboardList, Sparkles, ChevronRight, Gauge, Route
+  Banknote, ClipboardList, Sparkles, ChevronRight, Gauge, Route, Award
 } from "lucide-react";
 
 const NAV_GROUPS = [
@@ -27,6 +27,7 @@ const NAV_GROUPS = [
     items: [
       { href: "/admin/brides", label: "Customers", icon: Users },
       { href: "/admin/muas", label: "Makeup artists", icon: UserCheck },
+      { href: "/admin/tiers", label: "Tier Management", icon: Award },
       { href: "/admin/approvals", label: "Artist approvals", icon: Clock3, badge: "approvals" },
       { href: "/admin/artist-monitoring", label: "Artist monitoring", icon: Activity, badge: "monitoring" },
       { href: "/admin/risk-management", label: "Customer & artist risk", icon: ShieldAlert, badge: "risk" },
