@@ -1061,17 +1061,11 @@ function ActionModal({
         )}
 
         {type === "complete" ? (
-          <div className="mt-6 space-y-4">
-            <p className="text-sm leading-6 text-[#6f6077]">
-              Confirm after your appointment is finished. Your booking will be
-              marked completed immediately, and you can leave your artist a review.
-              The makeup artist can confirm independently from her dashboard.
+          <div className="mt-6 rounded-2xl border border-purple-100 bg-purple-50 p-4">
+            <p className="text-sm leading-6 text-purple-700">
+              All glammed up, gorgeous? 💖 Confirm you got your makeup, then
+              spread a little love by leaving your artist a review! ✨
             </p>
-
-            <div className="rounded-2xl border border-purple-100 bg-purple-50 p-4 text-sm text-purple-700">
-              No photo is required. Your review is optional and limited to one
-              review for this booking.
-            </div>
           </div>
         ) : (
           <textarea
