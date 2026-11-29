@@ -101,7 +101,7 @@ export default function MuaDebtsPage(){
         <label className="text-xs text-[#6f6077]">Amount received<input type="number" min="0.01" max={debt.remaining_amount} step="0.01" value={amounts[debt.id]||""} onChange={e=>setAmounts(old=>({...old,[debt.id]:e.target.value}))} placeholder={String(debt.remaining_amount)} className="mt-2 w-full rounded-xl border border-[#eadff5] bg-white px-3 py-3 text-sm"/></label>
         <label className="text-xs text-[#6f6077]">Transfer reference *<input value={refs[debt.id]||""} onChange={e=>setRefs(old=>({...old,[debt.id]:e.target.value}))} placeholder="InstaPay / bank reference" className="mt-2 w-full rounded-xl border border-[#eadff5] bg-white px-3 py-3 text-sm"/></label>
         <label className="text-xs text-[#6f6077]">Admin notes<input value={notes[debt.id]||""} onChange={e=>setNotes(old=>({...old,[debt.id]:e.target.value}))} placeholder="Optional" className="mt-2 w-full rounded-xl border border-[#eadff5] bg-white px-3 py-3 text-sm"/></label>
-        <button onClick={()=>void recordRepayment(debt)} disabled={busy===debt.id||!!busy} className="self-end rounded-full bg-[#211823] px-5 py-3 text-sm text-white disabled:opacity-50">{busy===debt.id?"Saving…":"Record repayment"}</button>
+        <button onClick={()=>void recordRepayment(debt)} disabled={busy===debt.id||!!busy} className="self-end rounded-full bg-[#211823] px-5 py-3 text-sm text-white disabled:opacity-50">{busy===debt.id?"Saving…":Number(amounts[debt.id]||0)>=Number(debt.remaining_amount)?"Mark as Repaid & Clear Debt":"Record repayment"}</button>
       </div>}
     </article>})}</div>}
     <section className="rounded-[1.8rem] border border-[#eadff5] bg-white p-5 shadow-sm sm:p-6">
