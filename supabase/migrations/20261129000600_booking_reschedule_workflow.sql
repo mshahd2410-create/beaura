@@ -59,6 +59,7 @@ declare
   v_new_end timestamptz;
   v_duration integer;
   v_request_id uuid;
+  v_conflict record;
 begin
   if v_actor is null then raise exception 'Please sign in to request a new appointment time.'; end if;
   if p_proposed_booking_date is null or p_proposed_booking_time is null then
@@ -87,8 +88,8 @@ begin
     raise exception 'Only upcoming appointments can be rescheduled.';
   end if;
 
-  -- Serialize reschedule checks for this artist so two requests cannot claim overlapping slots.
-  perform 1 from public.mua_profiles where id = v_booking.mua_id for update;
+  -- Use the same per-artist transaction lock as booking confirmation.
+  perform pg_advisory_xact_lock(hashtextextended(v_booking.mua_id::text, 0));
 
   v_new_start := (p_proposed_booking_date + p_proposed_booking_time) at time zone 'Africa/Cairo';
   if v_new_start <= now() then raise exception 'Choose a future date and time.'; end if;
@@ -96,30 +97,16 @@ begin
   v_duration := greatest(coalesce(
     nullif(to_jsonb(v_booking)->>'service_duration_minutes', '')::integer,
     (select s.duration_minutes from public.mua_services s where s.id = v_booking.service_id),
-    60
+    120
   ), 15);
   v_new_end := v_new_start + make_interval(mins => v_duration);
 
-  if exists (
-    select 1 from public.bookings b
-    where b.mua_id = v_booking.mua_id
-      and b.id <> v_booking.id
-      and lower(coalesce(b.status, '')) in ('pending', 'confirmed', 'confirmed_payment_pending', 'paid', 'accepted')
-      and (
-        (b.start_time is not null and b.end_time is not null
-          and b.start_time < v_new_end and b.end_time > v_new_start)
-        or ((b.start_time is null or b.end_time is null) and b.booking_date::date = p_proposed_booking_date)
-      )
-  ) then
-    raise exception 'The makeup artist already has another booking during that time.';
-  end if;
-
-  if exists (
-    select 1 from public.mua_calendar_events e
-    where e.mua_id = v_booking.mua_id
-      and e.start_time < v_new_end and e.end_time > v_new_start
-  ) then
-    raise exception 'The makeup artist has a calendar event during that time.';
+  select * into v_conflict
+  from public.check_mua_time_conflict(v_booking.mua_id, v_new_start, v_new_end)
+  where not (conflict_type = 'booking' and conflict_id = v_booking.id)
+  limit 1;
+  if found then
+    raise exception 'The makeup artist already has a booking or blocked calendar time during that slot.';
   end if;
 
   insert into public.booking_reschedule_requests (
@@ -165,6 +152,7 @@ declare
   v_new_start timestamptz;
   v_new_end timestamptz;
   v_note text := nullif(btrim(coalesce(p_response_note, '')), '');
+  v_conflict record;
 begin
   if v_actor is null then raise exception 'Please sign in to respond to this request.'; end if;
   if v_note is not null and length(v_note) > 500 then
@@ -191,8 +179,8 @@ begin
   end if;
 
   if p_accept then
-    -- Serialize acceptance checks for this artist to prevent concurrent overlap.
-    perform 1 from public.mua_profiles where id = v_booking.mua_id for update;
+    -- Use the same per-artist transaction lock as booking confirmation.
+    perform pg_advisory_xact_lock(hashtextextended(v_booking.mua_id::text, 0));
 
     v_new_start := (v_request.proposed_booking_date + v_request.proposed_booking_time) at time zone 'Africa/Cairo';
     if v_new_start <= now() then raise exception 'The proposed appointment time has passed. Ask for a new time.'; end if;
@@ -203,25 +191,12 @@ begin
     ), 15);
     v_new_end := v_new_start + make_interval(mins => v_duration);
 
-    if exists (
-      select 1 from public.bookings b
-      where b.mua_id = v_booking.mua_id
-        and b.id <> v_booking.id
-        and lower(coalesce(b.status, '')) in ('pending', 'confirmed', 'confirmed_payment_pending', 'paid', 'accepted')
-        and (
-          (b.start_time is not null and b.end_time is not null
-            and b.start_time < v_new_end and b.end_time > v_new_start)
-          or ((b.start_time is null or b.end_time is null) and b.booking_date::date = v_request.proposed_booking_date)
-        )
-    ) then
-      raise exception 'The makeup artist already has another booking during that time.';
-    end if;
-    if exists (
-      select 1 from public.mua_calendar_events e
-      where e.mua_id = v_booking.mua_id
-        and e.start_time < v_new_end and e.end_time > v_new_start
-    ) then
-      raise exception 'The makeup artist has a calendar event during that time.';
+    select * into v_conflict
+    from public.check_mua_time_conflict(v_booking.mua_id, v_new_start, v_new_end)
+    where not (conflict_type = 'booking' and conflict_id = v_booking.id)
+    limit 1;
+    if found then
+      raise exception 'The makeup artist already has a booking or blocked calendar time during that slot.';
     end if;
 
     update public.bookings
