@@ -622,36 +622,131 @@ export default function MuaDashboardPage() {
 
       {/* BEAURA TIER */}
       <section className="overflow-hidden rounded-[2rem] border border-[#eadff5] bg-gradient-to-br from-[#fff8fc] via-white to-[#f8f2ff] p-6 shadow-sm md:p-7">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-xs uppercase tracking-[0.18em] text-purple-700">Your Beaura journey</p>
-            <h2 className="mt-2 text-3xl font-light tracking-[-0.05em] text-[#171018]">{tierProgress.current.name} tier</h2>
-            <p className="mt-2 text-sm text-[#6f6077]">
-              {completedBookingCount} completed {completedBookingCount === 1 ? "booking" : "bookings"} so far
-              {tierProgress.current.next == null ? " · You’ve reached the highest tier!" : ` · ${tierProgress.remaining} more to reach ${tierProgress.current.next === 15 ? "Pro" : tierProgress.current.next === 25 ? "Elite" : "Rising Star"}`}
-            </p>
-          </div>
-          <div className="rounded-2xl border border-[#eadff5] bg-white/80 px-5 py-4 text-center">
-            <p className="text-xs uppercase tracking-[0.14em] text-[#8a7d91]">Current tier</p>
-            <p className="mt-1 text-2xl font-semibold text-purple-700">{tierProgress.current.name}</p>
-          </div>
-        </div>
-        <div className="mt-5 h-2.5 overflow-hidden rounded-full bg-[#eee5f3]">
-          <div className="h-full rounded-full bg-gradient-to-r from-purple-500 to-pink-400 transition-all" style={{ width: `${tierProgress.progress}%` }} />
-        </div>
-        <div className="mt-4 grid grid-cols-4 gap-2 text-center">
-          {[
-            { name: "Starter", count: "0–4", reached: completedBookingCount >= 0 },
-            { name: "Rising Star", count: "5+", reached: completedBookingCount >= 5 },
-            { name: "Pro", count: "15+", reached: completedBookingCount >= 15 },
-            { name: "Elite", count: "25+", reached: completedBookingCount >= 25 },
-          ].map((tier) => (
-            <div key={tier.name} className={`rounded-xl px-2 py-3 ${tier.reached ? "bg-purple-50 text-purple-800" : "bg-white/70 text-[#9a8c9e]"}`}>
-              <p className="text-[10px] font-semibold sm:text-xs">{tier.name}</p>
-              <p className="mt-1 text-[10px]">{tier.count} bookings</p>
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+          <div className="max-w-2xl">
+            <p className="text-xs uppercase tracking-[0.18em] text-purple-700">Beaura Artist Tiers</p>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <h2 className="text-3xl font-light tracking-[-0.05em] text-[#171018]">
+                {currentTierDefinition?.display_name || "Your tier journey"}
+              </h2>
+              {currentTierKey && (
+                <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${TIER_BADGE_STYLES[currentTierKey]}`}>
+                  {currentTierDefinition?.display_name || currentTierKey}
+                </span>
+              )}
             </div>
-          ))}
+            <p className="mt-2 text-sm leading-6 text-[#6f6077]">
+              {currentTierDefinition?.description ||
+                (currentTierKey ? "Your current Beaura artist level." : "Build your profile and performance to qualify for your first Beaura tier.")}
+            </p>
+            {eligibleTierDefinition && (
+              <p className="mt-3 inline-flex rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800">
+                {currentTierKey && TIER_ORDER.indexOf(eligibleTierDefinition.tier_key) <= currentTierIndex
+                  ? `You currently meet the ${eligibleTierDefinition.display_name} requirements.`
+                  : `Eligible for ${eligibleTierDefinition.display_name} — awaiting Beaura admin approval.`}
+              </p>
+            )}
+            {!eligibleTierDefinition && (
+              <p className="mt-3 text-xs text-[#897b87]">
+                Eligibility is evaluated using your last 12 months of activity. Tier assignments and upgrades require Beaura admin approval.
+              </p>
+            )}
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:min-w-[420px]">
+            <TierMetric label="Completed" value={tierMetrics.completed} />
+            <TierMetric label="Rating" value={tierMetrics.rating === null ? "—" : tierMetrics.rating.toFixed(2)} />
+            <TierMetric label="Reviews" value={tierMetrics.reviews} />
+            <TierMetric label="Profile" value={`${tierMetrics.profileCompletion}%`} />
+          </div>
         </div>
+
+        {tierLoadError ? (
+          <p role="status" className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
+            Some tier details could not be loaded. Please refresh later or contact Beaura support. {tierLoadError}
+          </p>
+        ) : (
+          <>
+            <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {TIER_ORDER.map((tierKey) => {
+                const definition = tierDefinitions.find((tier) => tier.tier_key === tierKey);
+                const isCurrent = currentTierKey === tierKey;
+                const isReached = currentTierKey ? TIER_ORDER.indexOf(tierKey) <= currentTierIndex : false;
+                return (
+                  <div key={tierKey} className={`rounded-2xl border p-3 ${isCurrent ? TIER_BADGE_STYLES[tierKey] : isReached ? "border-[#eadff5] bg-white" : "border-[#eee5ec] bg-white/60"}`}>
+                    <p className="text-xs font-semibold">{definition?.display_name || tierKey}</p>
+                    <p className="mt-1 text-[10px] opacity-75">{definition?.description || "Beaura tier"}</p>
+                    {isCurrent && <p className="mt-2 text-[10px] font-semibold uppercase tracking-wide">Current tier</p>}
+                  </div>
+                );
+              })}
+            </div>
+
+            {targetTierDefinition ? (
+              <div className="mt-6 rounded-[1.5rem] border border-[#eadff5] bg-white/85 p-5">
+                <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.15em] text-purple-700">
+                      {currentTierKey ? "Your next milestone" : "Your first milestone"}
+                    </p>
+                    <h3 className="mt-1 text-xl font-medium text-[#211823]">
+                      {targetTierDefinition.display_name} · {targetTierDefinition.description}
+                    </h3>
+                  </div>
+                  <p className="text-xs text-[#897b87]">Requirements · rolling 12 months</p>
+                </div>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {tierRequirementChecks.map((check) => (
+                    <div key={check.label} className="flex items-start gap-2 rounded-xl bg-[#faf7f9] p-3">
+                      <span className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] ${check.met ? "bg-emerald-100 text-emerald-700" : "bg-[#eee8ef] text-[#887b89]"}`}>
+                        {check.met ? "✓" : "•"}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-[#342a36]">{check.label}</p>
+                        <p className="mt-1 text-[11px] text-[#897b87]">{check.current} / {check.target}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="mt-6 rounded-[1.5rem] border border-[#eadff5] bg-white/85 p-5">
+                <p className="text-sm font-medium text-[#211823]">You’re at the highest Beaura tier.</p>
+                <p className="mt-1 text-xs text-[#897b87]">Your tier remains subject to the program’s ongoing eligibility review.</p>
+              </div>
+            )}
+
+            {currentTierDefinition?.benefits?.length ? (
+              <div className="mt-5">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-purple-700">Your current tier benefits</p>
+                <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {currentTierDefinition.benefits.map((benefit) => (
+                    <li key={benefit} className="flex items-center gap-2 text-sm text-[#6f6077]">
+                      <Sparkles size={14} className="shrink-0 text-purple-600" /> {benefit}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <p className="mt-5 text-sm text-[#6f6077]">
+                Once Beaura approves your first tier, your badge and tier benefits will appear here.
+              </p>
+            )}
+
+            {tierHistory.length > 0 && (
+              <div className="mt-6 border-t border-[#eee5ec] pt-5">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-purple-700">Your tier history</p>
+                <div className="mt-3 space-y-2">
+                  {tierHistory.slice(0, 3).map((item) => (
+                    <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="text-[#514653]">{item.previous_tier || "Unassigned"} → {item.new_tier}</span>
+                      <span className="text-[#998d9b]">{new Date(item.created_at).toLocaleDateString()}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
       </section>
 
       {/* REVENUE OVERVIEW */}
@@ -1094,6 +1189,15 @@ function formatDate(date: string | null) {
 
 function formatMoney(value: number | string | null | undefined) {
   return `EGP ${Number(value || 0).toLocaleString()}`;
+}
+
+function TierMetric({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className="rounded-2xl border border-[#eadff5] bg-white/80 px-4 py-3">
+      <p className="text-[10px] uppercase tracking-[0.12em] text-[#8a7d91]">{label}</p>
+      <p className="mt-1 text-xl font-medium text-[#211823]">{value}</p>
+    </div>
+  );
 }
 
 function getCairoDateKey(date: Date) {
