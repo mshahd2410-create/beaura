@@ -272,6 +272,7 @@ begin
         and rejected.status='rejected' and rejected.to_tier is not distinct from v_recommended
         and rejected.metrics_snapshot=v_metrics
     ) then
+      v_rows := 0;
       if exists (select 1 from public.mua_tier_change_requests q
         where q.mua_id=p_mua_id and q.request_type=v_request_type and q.status='pending') then
         update public.mua_tier_change_requests
@@ -344,6 +345,7 @@ begin
           and rejected.status='rejected' and rejected.to_tier is not distinct from v_recommended
           and rejected.metrics_snapshot=v_metrics
       ) then
+        v_rows := 0;
         if exists (select 1 from public.mua_tier_change_requests q
           where q.mua_id=p_mua_id and q.request_type='downgrade' and q.status='pending') then
           update public.mua_tier_change_requests
