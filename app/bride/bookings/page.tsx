@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { createNotification } from "@/lib/createNotification";
 import { notifyBookingWhatsApp } from "@/lib/notifyWhatsApp";
 import { getBookingNumber } from "@/lib/bookingNumber";
+import ReportUserButton from "@/components/reports/ReportUserButton";
 
 type BookingStatus =
   | "pending"
@@ -878,6 +879,12 @@ export default function BrideBookings() {
                           >
                             Report issue
                           </button>
+                          <ReportUserButton
+                            reportedUserId={b.mua_id}
+                            reportedUserLabel={muaName}
+                            bookingId={b.id}
+                            buttonLabel="Report artist"
+                          />
                         </>
                       )}
 
