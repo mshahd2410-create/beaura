@@ -277,7 +277,7 @@ begin
       get diagnostics v_rows = row_count;
       if v_rows > 0 then
         insert into public.notifications(user_id,actor_id,booking_id,type,title,message,href,is_read)
-        values (p_mua_id,null,null,'admin_update','Beaura tier update',
+        values (p_mua_id,p_mua_id,null,'admin_update','Beaura tier update',
           'You meet the requirements for ' || initcap(v_recommended) || '. Your tier is pending Beaura admin approval.',
           '/dashboard/mua',false);
       end if;
@@ -311,7 +311,7 @@ begin
           case when coalesce((v_metrics->>'verified')::boolean,false)=false then 'review_due' else 'grace_period' end
         ) returning * into v_active_grace;
         insert into public.notifications(user_id,actor_id,booking_id,type,title,message,href,is_read)
-        values (p_mua_id,null,null,'admin_update','Beaura tier recovery period',
+        values (p_mua_id,p_mua_id,null,'admin_update','Beaura tier recovery period',
           'Your current tier is under review. You have 30 days to recover the requirements before an admin reviews the tier. Please check your Beaura dashboard.',
           '/dashboard/mua',false);
       end if;
@@ -342,7 +342,7 @@ begin
         get diagnostics v_rows = row_count;
         if v_rows > 0 then
           insert into public.notifications(user_id,actor_id,booking_id,type,title,message,href,is_read)
-          values (p_mua_id,null,null,'admin_update','Beaura tier review required',
+          values (p_mua_id,p_mua_id,null,'admin_update','Beaura tier review required',
             'Your recovery period has ended. Beaura will review your tier. Your current tier remains active until an admin decision is made.',
             '/dashboard/mua',false);
         end if;
