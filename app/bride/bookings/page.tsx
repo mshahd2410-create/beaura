@@ -133,7 +133,7 @@ export default function BrideBookings() {
 
   const [cancelBooking, setCancelBooking] = useState<Booking | null>(null);
   const [cancelReason, setCancelReason] = useState("");
-  const [reviewedMuaIds, setReviewedMuaIds] = useState<string[]>([]);
+  const [reviewedBookingIds, setReviewedBookingIds] = useState<string[]>([]);
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewText, setReviewText] = useState("");
 
@@ -234,7 +234,7 @@ export default function BrideBookings() {
           : Promise.resolve({ data: [] as any[] }),
 
         muaIds.length
-          ? supabase.from("mua_reviews").select("mua_id").eq("bride_id", user.id).in("mua_id", muaIds)
+          ? supabase.from("mua_reviews").select("booking_id").eq("bride_id", user.id).in("mua_id", muaIds)
           : Promise.resolve({ data: [] as any[] }),
 
         bookingIds.length
@@ -252,7 +252,7 @@ export default function BrideBookings() {
         ((financialRows || []) as BookingFinancials[]).map((row) => [row.booking_id, row])
       );
 
-      setReviewedMuaIds([...new Set((existingReviews || []).map((review: any) => review.mua_id).filter(Boolean))]);
+      setReviewedBookingIds([...new Set((existingReviews || []).map((review: any) => review.booking_id).filter(Boolean))]);
 
       const enriched: Booking[] = rows.map((b) => {
         const artist = muas?.find((m) => m.id === b.mua_id);
@@ -346,7 +346,7 @@ export default function BrideBookings() {
           bookingId: selectedBooking.id,
           type: "completion_pending",
           title: "Bride confirmed appointment completion",
-          message: "The bride confirmed that the makeup appointment is complete. Confirm completion from your bookings to finish the process.",
+          message: "The bride confirmed that the appointment is complete. Your booking is now marked completed; you can confirm your side independently from your dashboard.",
           href: "/dashboard/mua/bookings",
         });
         if (!notice.success) setPageError("Completion was saved, but the makeup artist notification could not be sent.");
@@ -364,23 +364,18 @@ export default function BrideBookings() {
 
   async function submitReview() {
     if (!selectedBooking || !selectedBooking.mua_id) return;
-    if (!reviewText.trim()) {
-      setModalError("Please write a short review before submitting.");
-      return;
-    }
     setSaving(true);
     setModalError(null);
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Please sign in again to submit your review.");
-      const { error } = await supabase.from("mua_reviews").insert({
-        mua_id: selectedBooking.mua_id,
-        bride_id: user.id,
-        rating: reviewRating,
-        review_text: reviewText.trim(),
+      const { error } = await supabase.rpc("submit_mua_booking_review", {
+        p_booking_id: selectedBooking.id,
+        p_rating: reviewRating,
+        p_review_text: reviewText.trim() || null,
       });
       if (error) throw new Error(error.message);
-      setReviewedMuaIds((current) => [...new Set([...current, selectedBooking.mua_id])]);
+      setReviewedBookingIds((current) => [...new Set([...current, selectedBooking.id])]);
       setSelectedBooking(null);
       setModalType(null);
       setReviewText("");
@@ -899,7 +894,10 @@ export default function BrideBookings() {
                       {status === "completed" && (
                         <>
                           <span className="rounded-full border border-green-200 bg-green-50 px-5 py-3 text-sm font-medium text-green-700">Completed</span>
-                          {reviewedMuaIds.includes(b.mua_id) ? (
+                          {!b.completed_by_bride && (
+                            <button type="button" onClick={() => openModal("complete", b)} disabled={saving} className="rounded-full border border-[#eadff5] px-5 py-3 text-sm font-medium text-purple-700 disabled:opacity-60">Confirm appointment</button>
+                          )}
+                          {reviewedBookingIds.includes(b.id) ? (
                             <span className="rounded-full border border-[#eadff5] bg-[#fffafc] px-5 py-3 text-sm font-medium text-purple-700">Review submitted</span>
                           ) : (
                             <button type="button" onClick={() => { setSelectedBooking(b); setModalType("review"); setReviewRating(5); setReviewText(""); setModalError(null); }} className="rounded-full bg-[#171018] px-5 py-3 text-sm font-medium text-white">Review artist</button>
@@ -1022,10 +1020,10 @@ function ReviewModal({
             </button>
           ))}
         </div>
-        <textarea value={reviewText} onChange={(e) => setReviewText(e.target.value)} maxLength={1000} rows={5} placeholder="Share what you liked about your experience..." className="mt-4 w-full rounded-2xl border border-[#eadff5] bg-[#fffafc] p-4 text-sm outline-none focus:border-purple-500" />
+        <textarea value={reviewText} onChange={(e) => setReviewText(e.target.value)} maxLength={1000} rows={5} placeholder="Share what you liked about your experience (optional)..." className="mt-4 w-full rounded-2xl border border-[#eadff5] bg-[#fffafc] p-4 text-sm outline-none focus:border-purple-500" />
         <p className="mt-1 text-right text-xs text-[#8a7d91]">{reviewText.length}/1000</p>
         <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-          <button type="button" onClick={onSubmit} disabled={saving || !reviewText.trim()} className="flex-1 rounded-full bg-[#171018] py-3 text-sm font-medium text-white disabled:opacity-50">{saving ? "Submitting..." : "Submit review"}</button>
+          <button type="button" onClick={onSubmit} disabled={saving} className="flex-1 rounded-full bg-[#171018] py-3 text-sm font-medium text-white disabled:opacity-50">{saving ? "Submitting..." : "Submit review"}</button>
           <button type="button" onClick={onClose} disabled={saving} className="flex-1 rounded-full border border-[#eadff5] py-3 text-sm disabled:opacity-50">Cancel</button>
         </div>
       </div>
@@ -1065,14 +1063,14 @@ function ActionModal({
         {type === "complete" ? (
           <div className="mt-6 space-y-4">
             <p className="text-sm leading-6 text-[#6f6077]">
-              Confirm only after your appointment is finished. Beaura will wait
-              for the MUA’s confirmation too. The payout is released only after
-              both sides confirm completion.
+              Confirm after your appointment is finished. Your booking will be
+              marked completed immediately, and you can leave your artist a review.
+              The makeup artist can confirm independently from her dashboard.
             </p>
 
             <div className="rounded-2xl border border-purple-100 bg-purple-50 p-4 text-sm text-purple-700">
-              No photo is required from the bride. Photo proof is only uploaded
-              by the MUA.
+              No photo is required. Your review is optional and limited to one
+              review for this booking.
             </div>
           </div>
         ) : (
