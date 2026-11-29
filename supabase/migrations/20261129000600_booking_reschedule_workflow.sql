@@ -87,6 +87,9 @@ begin
     raise exception 'Only upcoming appointments can be rescheduled.';
   end if;
 
+  -- Serialize reschedule checks for this artist so two requests cannot claim overlapping slots.
+  perform 1 from public.mua_profiles where id = v_booking.mua_id for update;
+
   v_new_start := (p_proposed_booking_date + p_proposed_booking_time) at time zone 'Africa/Cairo';
   if v_new_start <= now() then raise exception 'Choose a future date and time.'; end if;
 
@@ -188,6 +191,9 @@ begin
   end if;
 
   if p_accept then
+    -- Serialize acceptance checks for this artist to prevent concurrent overlap.
+    perform 1 from public.mua_profiles where id = v_booking.mua_id for update;
+
     v_new_start := (v_request.proposed_booking_date + v_request.proposed_booking_time) at time zone 'Africa/Cairo';
     if v_new_start <= now() then raise exception 'The proposed appointment time has passed. Ask for a new time.'; end if;
     v_duration := greatest(coalesce(
@@ -220,7 +226,7 @@ begin
 
     update public.bookings
     set booking_date = v_request.proposed_booking_date,
-        booking_time = v_request.proposed_booking_time::text,
+        booking_time = (jsonb_populate_record(null::public.bookings, jsonb_build_object('booking_time', v_request.proposed_booking_time::text))).booking_time,
         start_time = v_new_start,
         end_time = v_new_end
     where id = v_booking.id;
