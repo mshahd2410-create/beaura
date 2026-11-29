@@ -39,7 +39,6 @@ type MuaProfile = {
   first_name: string | null;
   last_name: string | null;
   email: string | null;
-  phone: string | null;
   instagram: string | null;
   bio: string | null;
   experience: string | null;
