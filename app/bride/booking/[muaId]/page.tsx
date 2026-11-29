@@ -34,6 +34,7 @@ type Service = {
   name: string;
   price: number;
   duration_minutes: number;
+  is_trial: boolean;
   group_pricing_enabled: boolean;
   group_tiers: GroupTier[];
 };
@@ -268,6 +269,7 @@ export default function BookingPage() {
             name,
             price,
             duration_minutes,
+            is_trial,
             group_pricing_enabled,
             mua_service_group_tiers (
               id,
@@ -297,6 +299,7 @@ export default function BookingPage() {
         duration_minutes: Number(
           service.duration_minutes || 90
         ),
+        is_trial: !!service.is_trial,
         group_pricing_enabled: !!service.group_pricing_enabled,
         group_tiers: (service.mua_service_group_tiers || [])
           .map((tier: any) => ({
@@ -1003,6 +1006,11 @@ export default function BookingPage() {
                             <p className="font-medium">
                               {service.name}
                             </p>
+                            {service.is_trial && (
+                              <span className="mt-2 inline-flex rounded-full bg-[#f4eafa] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-purple-800">
+                                Trial Makeup
+                              </span>
+                            )}
 
                             <p className="mt-2 text-xs text-[#806f85]">
                               {service.duration_minutes} minutes
