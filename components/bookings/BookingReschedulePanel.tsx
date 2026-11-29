@@ -73,6 +73,11 @@ export default function BookingReschedulePanel({
   const outgoingRequest = pendingRequest?.requested_by_role === viewerRole ? pendingRequest : null;
   const canReschedule = booking.status.toLowerCase() === "confirmed";
 
+  useEffect(() => {
+    setProposedDate(booking.booking_date || "");
+    setProposedTime(booking.booking_time?.slice(0, 5) || "");
+  }, [booking.booking_date, booking.booking_time]);
+
   const loadRequests = useCallback(async () => {
     setLoading(true);
     const { data, error: loadError } = await supabase
