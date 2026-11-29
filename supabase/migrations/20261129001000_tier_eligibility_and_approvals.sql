@@ -111,7 +111,8 @@ begin
 
   -- Match the weighted profile-completion score already used on the MUA dashboard.
   v_profile_completion :=
-    (case when v_profile.first_name is not null and v_profile.last_name is not null
+    (case when nullif(btrim(coalesce(v_profile.first_name,'')),'') is not null
+                and nullif(btrim(coalesce(v_profile.last_name,'')),'') is not null
                 and nullif(btrim(coalesce(v_profile.bio,'')),'') is not null
                 and nullif(btrim(coalesce(v_profile.instagram,'')),'') is not null then 20 else 0 end)
     + (case when nullif(btrim(coalesce(v_profile.experience,'')),'') is not null
