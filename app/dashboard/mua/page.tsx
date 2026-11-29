@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import SupportHelpButton from "@/components/support/SupportHelpButton";
+import MuaCelebrationMoments from "@/components/dashboard/mua/MuaCelebrationMoments";
 
 type Booking = {
   id: string;
@@ -487,7 +488,8 @@ export default function MuaDashboardPage() {
 
   return (
     <div className="space-y-8 text-[#171018]">
-      {/* TOP HERO */}
+      <MuaCelebrationMoments />
+      {/* TOP HERO */>
       <section className="overflow-hidden rounded-[2rem] border border-[#eadff5] bg-white p-6 shadow-sm md:p-8">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
