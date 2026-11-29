@@ -27,7 +27,7 @@ const NAV_GROUPS = [
     items: [
       { href: "/admin/brides", label: "Customers", icon: Users },
       { href: "/admin/muas", label: "Makeup artists", icon: UserCheck },
-      { href: "/admin/tiers", label: "Tier Management", icon: Award },
+      { href: "/admin/tiers", label: "Tier Management", icon: Award, badge: "tiers" },
       { href: "/admin/approvals", label: "Artist approvals", icon: Clock3, badge: "approvals" },
       { href: "/admin/artist-monitoring", label: "Artist monitoring", icon: Activity, badge: "monitoring" },
       { href: "/admin/risk-management", label: "Customer & artist risk", icon: ShieldAlert, badge: "risk" },
@@ -78,7 +78,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         const result = await query;
         return result.error ? 0 : result.count || 0;
       };
-      const [cancellations, approvals, monitoring, risk, deposits, debts, proofs, wallets, support, reports] = await Promise.all([
+      const [cancellations, approvals, monitoring, risk, deposits, debts, proofs, wallets, support, reports, tiers] = await Promise.all([
         count("bookings", q => q.like("status", "cancelled%")),
         count("mua_profiles", q => q.eq("verified", false).eq("status", "active")),
         count("mua_profiles", q => q.eq("status", "suspended")),
@@ -89,8 +89,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         count("wallet_cash_requests", q => q.eq("status", "pending")),
         count("support_tickets", q => q.eq("status", "open")),
         count("reports", q => q.neq("status", "resolved")),
+        count("mua_tier_change_requests", q => q.eq("status", "pending")),
       ]);
-      if (active) setBadges({ cancellations, approvals, monitoring, risk, deposits, debts, proofs, wallets, support, reports });
+      if (active) setBadges({ cancellations, approvals, monitoring, risk, deposits, debts, proofs, wallets, support, reports, tiers });
     };
     void loadBadges();
     const channel = supabase.channel("admin-navigation-counters")
@@ -101,6 +102,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       .on("postgres_changes", { event: "*", schema: "public", table: "wallet_cash_requests" }, () => void loadBadges())
       .on("postgres_changes", { event: "*", schema: "public", table: "support_tickets" }, () => void loadBadges())
       .on("postgres_changes", { event: "*", schema: "public", table: "reports" }, () => void loadBadges())
+      .on("postgres_changes", { event: "*", schema: "public", table: "mua_tier_change_requests" }, () => void loadBadges())
       .subscribe();
     return () => { active = false; void supabase.removeChannel(channel); };
   }, []);
