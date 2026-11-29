@@ -426,11 +426,6 @@ export default function MuaDashboardPage() {
     return totals;
   }, [bookings]);
 
-  const completedBookingCount = useMemo(
-    () => bookings.filter((booking) => booking.completed_by_mua === true).length,
-    [bookings]
-  );
-
   const tierMetrics = useMemo(() => {
     const cutoff = new Date();
     cutoff.setFullYear(cutoff.getFullYear() - 1);
