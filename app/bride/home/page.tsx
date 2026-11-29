@@ -303,9 +303,9 @@ export default function BrideHome() {
             <p className="text-xs uppercase tracking-[0.22em] text-purple-700">{getGreeting()}, {name}</p>
             <h1 className="mt-3 max-w-3xl text-3xl font-light leading-[1] tracking-[-0.06em] sm:mt-5 sm:text-7xl">Find the makeup artist who gets your look.</h1>
             <p className="mt-3 max-w-xl text-xs leading-6 text-[#655968] sm:mt-6 sm:text-sm sm:leading-7">Explore verified artists, see their makeup work, compare services and prices, and send a booking request when you’re ready.</p>
-            <div className="mt-5 flex flex-wrap gap-2 sm:mt-8 sm:gap-3">
-              <a href="#artists" className="rounded-full bg-[#171018] px-4 py-2.5 text-xs text-white transition hover:bg-purple-700 sm:px-7 sm:py-3.5 sm:text-sm">Explore makeup artists</a>
-              <SupportHelpButton userType="bride" />
+            <div className="mt-5 flex flex-col items-stretch gap-3 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center">
+              <a href="#artists" className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#171018] px-5 py-3.5 text-sm font-medium text-white shadow-sm transition hover:bg-purple-700 active:scale-[0.99] sm:w-auto sm:px-7">Explore makeup artists <span aria-hidden="true" className="ml-2">↗</span></a>
+              <div className="flex justify-center sm:justify-start"><SupportHelpButton userType="bride" /></div>
             </div>
           </div>
           <div className="relative mt-6 grid grid-cols-3 gap-2 sm:absolute sm:bottom-8 sm:right-8 sm:mt-0 sm:w-[42%]">
