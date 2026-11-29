@@ -75,7 +75,7 @@ type TierDefinition = {
 };
 type TierReview = { id: string; mua_id: string; rating: number; created_at: string };
 type TierHistoryItem = {
-  id: string; previous_tier: string | null; new_tier: string;
+  id: string; previous_tier: string | null; new_tier: string | null;
   action: string; reason: string; created_at: string;
 };
 const TIER_ORDER: TierKey[] = ["bronze", "silver", "gold", "elite"];
@@ -710,7 +710,7 @@ export default function MuaDashboardPage() {
                 <div className="mt-3 space-y-2">
                   {tierHistory.slice(0, 3).map((item) => (
                     <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="text-[#514653]">{item.previous_tier || "Unassigned"} → {item.new_tier}</span>
+                      <span className="text-[#514653]">{item.previous_tier || "Unassigned"} → {item.new_tier || "Unassigned"}</span>
                       <span className="text-[#998d9b]">{new Date(item.created_at).toLocaleDateString()}</span>
                     </div>
                   ))}
