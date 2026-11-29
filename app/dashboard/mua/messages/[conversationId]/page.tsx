@@ -95,11 +95,17 @@ export default function ChatPage() {
   }
 
   async function loadMessages(uid: string) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("messages")
       .select("*")
       .eq("conversation_id", conversationId)
       .order("created_at", { ascending: true });
+
+    if (error) {
+      console.error("Could not load MUA chat messages:", error);
+      setSendError(`Could not load messages: ${error.message}`);
+      return;
+    }
 
     const rows = data || [];
     setMessages(rows);
@@ -131,7 +137,7 @@ export default function ChatPage() {
         },
         async (payload) => {
           const message = payload.new as Message;
-          setMessages((prev) => [...prev, message]);
+          setMessages((prev) => prev.some((item) => item.id === message.id) ? prev : [...prev, message]);
           if (message.image_url) {
             const signedUrl = await createChatImageSignedUrl(message.image_url);
             if (signedUrl) setImageUrls((prev) => ({ ...prev, [message.id]: signedUrl }));
@@ -190,6 +196,7 @@ export default function ChatPage() {
         .upload(path, image);
 
       if (uploadError) {
+        setSendError(`Image upload failed: ${uploadError.message}`);
         setSending(false);
         return;
       }
@@ -197,15 +204,23 @@ export default function ChatPage() {
       imageUrl = path;
     }
 
-    const { error } = await supabase.from("messages").insert({
+    const { data: sentMessage, error } = await supabase.from("messages").insert({
       conversation_id: conversationId,
       sender_id: user.id,
       content: text.trim() || null,
       image_url: imageUrl,
       is_read: false,
-    });
+    }).select("*").single();
 
-    if (!error) {
+    if (error) {
+      console.error("MUA message send failed:", error);
+      setSendError(`Message could not be sent: ${error.message}`);
+    } else if (sentMessage) {
+      setMessages((prev) => prev.some((item) => item.id === sentMessage.id) ? prev : [...prev, sentMessage]);
+      if (sentMessage.image_url) {
+        const signedUrl = await createChatImageSignedUrl(sentMessage.image_url);
+        if (signedUrl) setImageUrls((prev) => ({ ...prev, [sentMessage.id]: signedUrl }));
+      }
       setText("");
       setImage(null);
     }
@@ -391,7 +406,7 @@ export default function ChatPage() {
               {sending ? "Sending..." : "Send"}
             </button>
           </div>
-          {sendError && <p role="alert" className="mt-2 text-xs text-red-600">{sendError}</p>}
+          {sendError && <p role="alert" className="mt-2 rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">{sendError}</p>}
         </div>
       </div>
     </main>
