@@ -563,6 +563,7 @@ begin
   if v_id is null then raise exception 'You must be logged in.'; end if;
   select * into v_profile from public.mua_profiles where id=v_id;
   if not found then raise exception 'Makeup artist profile not found.'; end if;
+  perform public.evaluate_one_mua_tier(v_id);
   v_metrics:=public.compute_mua_tier_metrics_internal(v_id);
   select * into v_eval from public.mua_tier_evaluations where mua_id=v_id;
   select * into v_grace from public.mua_tier_downgrade_grace where mua_id=v_id and status in ('grace_period','review_due') order by created_at desc limit 1;
