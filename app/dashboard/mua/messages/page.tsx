@@ -28,7 +28,36 @@ export default function MessagesPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    loadConversations();
+    let active = true;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+
+    async function init() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!active) return;
+      if (!user) {
+        setLoading(false);
+        return;
+      }
+
+      await loadConversations();
+      if (!active) return;
+
+      channel = supabase
+        .channel(`mua-inbox-${user.id}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, () => {
+          if (active) void loadConversations();
+        })
+        .on("postgres_changes", { event: "*", schema: "public", table: "conversations", filter: `mua_id=eq.${user.id}` }, () => {
+          if (active) void loadConversations();
+        })
+        .subscribe();
+    }
+
+    void init();
+    return () => {
+      active = false;
+      if (channel) void supabase.removeChannel(channel);
+    };
   }, []);
 
   async function loadConversations() {
