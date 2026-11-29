@@ -34,14 +34,18 @@ const TIER_STYLE: Record<TierKey, string> = {
 const EMPTY_METRICS: Metrics = { completed: 0, reviews: 0, rating: null, cancellationRate: null, profileCompletion: 0, verified: false, confirmedBookings: 0 };
 
 function getProfileCompletion(a: Artist, phone?: string | null) {
-  const checks = [!!a.first_name, !!a.last_name, !!phone, !!a.instagram, !!a.bio, !!a.experience,
+  // Match the six required fields and scoring already shown in MUA Settings.
+  const checks = [!!phone, !!a.instagram, !!a.bio, !!a.experience,
     a.experience_years !== null && a.experience_years !== undefined, !!a.cities?.length];
   return Math.round(checks.filter(Boolean).length / checks.length * 100);
 }
 function getMetrics(a: Artist, bookings: Booking[], reviews: Review[], phone?: string | null): Metrics {
-  const own = bookings.filter(b => b.mua_id === a.id);
+  const cutoff = new Date();
+  cutoff.setFullYear(cutoff.getFullYear() - 1);
+  const cutoffTime = cutoff.getTime();
+  const own = bookings.filter(b => b.mua_id === a.id && new Date(b.created_at).getTime() >= cutoffTime);
   const completed = own.filter(b => String(b.status || "").toLowerCase() === "completed").length;
-  const eligibleReviews = reviews.filter(r => r.mua_id === a.id);
+  const eligibleReviews = reviews.filter(r => r.mua_id === a.id && new Date(r.created_at).getTime() >= cutoffTime);
   const cancelled = own.filter(b => {
     const status = String(b.status || "").toLowerCase();
     if (!status.startsWith("cancelled")) return false;
