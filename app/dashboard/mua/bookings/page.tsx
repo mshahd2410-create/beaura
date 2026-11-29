@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { createNotification } from "@/lib/createNotification";
 import { getBookingNumber } from "@/lib/bookingNumber";
 import { notifyBookingWhatsApp } from "@/lib/notifyWhatsApp";
+import ReportUserButton from "@/components/reports/ReportUserButton";
 
 type Booking = {
   id: string;
@@ -737,9 +738,15 @@ export default function BookingsPage() {
                         >
                           Report a problem
                         </button>
+                        <ReportUserButton
+                          reportedUserId={b.bride_id}
+                          reportedUserLabel={b.bride ? `${b.bride.first_name || ""} ${b.bride.last_name || ""}`.trim() || "client" : "client"}
+                          bookingId={b.id}
+                          buttonLabel="Report client"
+                        />
 
                         <button
-                          onClick={() => updateStatus(b, "cancelled")}
+                          onClick={() => updateStatus(b, "cancelled")
                           disabled={updatingId === b.id}
                           className="rounded-full border border-[#eadff5] px-5 py-3 text-sm font-medium transition hover:border-red-200 hover:text-red-600 disabled:opacity-60"
                         >
