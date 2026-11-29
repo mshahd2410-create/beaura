@@ -8,6 +8,7 @@ import { ArrowRight, MessageCircle } from "lucide-react";
 export default function BrideMessagesPage() {
   const [conversations, setConversations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -44,6 +45,7 @@ export default function BrideMessagesPage() {
 
   async function fetchConversations() {
     setLoading(true);
+    setLoadError(null);
 
     const {
       data: { user },
@@ -76,7 +78,14 @@ export default function BrideMessagesPage() {
       .eq("bride_id", user.id)
       .order("created_at", { ascending: false });
 
-    if (!error && data) {
+    if (error) {
+      console.error("Could not load bride conversations:", error);
+      setLoadError(error.message || "Your conversations could not be loaded.");
+      setLoading(false);
+      return;
+    }
+
+    if (data) {
       const normalized = data.map((conv: any) => ({
         ...conv,
         messages: (conv.messages || []).sort(
@@ -112,6 +121,18 @@ export default function BrideMessagesPage() {
         {loading ? (
           <div className="rounded-[2rem] border border-[#eadff5] bg-white p-8 text-center text-sm text-[#6f6077] shadow-sm">
             Loading conversations…
+          </div>
+        ) : loadError ? (
+          <div className="rounded-[2rem] border border-red-200 bg-white p-8 text-center shadow-sm">
+            <h2 className="text-xl font-medium text-[#171018]">We couldn’t load your conversations.</h2>
+            <p className="mx-auto mt-3 max-w-xl break-words text-sm leading-6 text-red-700">{loadError}</p>
+            <button
+              type="button"
+              onClick={() => void fetchConversations()}
+              className="mt-6 rounded-full bg-[#171018] px-6 py-3 text-sm font-medium text-white"
+            >
+              Try again
+            </button>
           </div>
         ) : conversations.length === 0 ? (
           <div className="rounded-[2rem] border border-dashed border-[#eadff5] bg-white p-10 text-center shadow-sm">
