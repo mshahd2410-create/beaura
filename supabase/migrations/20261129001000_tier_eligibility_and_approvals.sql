@@ -215,6 +215,7 @@ declare
   v_recommended_rank integer := 0;
   v_active_grace public.mua_tier_downgrade_grace%rowtype;
   v_request_type text;
+  v_rows integer := 0;
 begin
   select * into v_profile from public.mua_profiles where id = p_mua_id;
   if not found then return jsonb_build_object('skipped', true); end if;
@@ -272,12 +273,14 @@ begin
       insert into public.mua_tier_change_requests
         (mua_id,request_type,from_tier,to_tier,metrics_snapshot,request_reason)
       values (p_mua_id,v_request_type,v_current,v_recommended,v_metrics,'System eligibility recommendation')
-      on conflict (mua_id,request_type) where status='pending'
-      do update set to_tier=excluded.to_tier,metrics_snapshot=excluded.metrics_snapshot,updated_at=now();
-      insert into public.notifications(user_id,actor_id,booking_id,type,title,message,href,is_read)
-      values (p_mua_id,null,null,'admin_update','Beaura tier update',
-        'You meet the requirements for ' || initcap(v_recommended) || '. Your tier is pending Beaura admin approval.',
-        '/dashboard/mua',false);
+      on conflict (mua_id,request_type) where status='pending' do nothing;
+      get diagnostics v_rows = row_count;
+      if v_rows > 0 then
+        insert into public.notifications(user_id,actor_id,booking_id,type,title,message,href,is_read)
+        values (p_mua_id,null,null,'admin_update','Beaura tier update',
+          'You meet the requirements for ' || initcap(v_recommended) || '. Your tier is pending Beaura admin approval.',
+          '/dashboard/mua',false);
+      end if;
     end if;
   else
     update public.mua_tier_change_requests
@@ -335,12 +338,14 @@ begin
         insert into public.mua_tier_change_requests
           (mua_id,request_type,from_tier,to_tier,metrics_snapshot,request_reason)
         values (p_mua_id,'downgrade',v_current,v_recommended,v_metrics,'30-day grace period elapsed or verification revoked')
-        on conflict (mua_id,request_type) where status='pending'
-        do update set to_tier=excluded.to_tier,metrics_snapshot=excluded.metrics_snapshot,updated_at=now();
-        insert into public.notifications(user_id,actor_id,booking_id,type,title,message,href,is_read)
-        values (p_mua_id,null,null,'admin_update','Beaura tier review required',
-          'Your recovery period has ended. Beaura will review your tier. Your current tier remains active until an admin decision is made.',
-          '/dashboard/mua',false);
+        on conflict (mua_id,request_type) where status='pending' do nothing;
+        get diagnostics v_rows = row_count;
+        if v_rows > 0 then
+          insert into public.notifications(user_id,actor_id,booking_id,type,title,message,href,is_read)
+          values (p_mua_id,null,null,'admin_update','Beaura tier review required',
+            'Your recovery period has ended. Beaura will review your tier. Your current tier remains active until an admin decision is made.',
+            '/dashboard/mua',false);
+        end if;
       end if;
     end if;
   else
