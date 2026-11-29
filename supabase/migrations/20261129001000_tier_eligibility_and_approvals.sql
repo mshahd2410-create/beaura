@@ -448,7 +448,8 @@ begin
   join public.admin_audit_logs al on al.table_name='bookings'
     and al.record_id=b.id::text
     and al.changed_fields #>> '{status,before}' in ('confirmed','completed')
-  where b.mua_id=p_mua_id and cr.requested_by_role='mua'
+  where b.mua_id=p_mua_id
+    and (cr.requested_by_role='mua' or lower(coalesce(cr.reason,'')) like '%no-show%' or lower(coalesce(cr.reason,'')) like '%no show%')
     and cr.requested_at>=now()-interval '12 months'
     and coalesce(b.booking_date::timestamp,b.created_at)>=now()-interval '12 months';
 
