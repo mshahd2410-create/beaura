@@ -94,7 +94,7 @@ export default function AdminDashboardPage() {
   }, []);
 
   async function getCount(table: string, filters?: (query: any) => any) {
-    let query = supabase.from(table).select("*", {
+    let query = supabase.from(table).select(table === "mua_profiles" ? "id" : "*", {
       count: "exact",
       head: true,
     });

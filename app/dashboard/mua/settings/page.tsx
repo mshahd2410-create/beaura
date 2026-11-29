@@ -39,7 +39,6 @@ type MuaProfile = {
   first_name: string | null;
   last_name: string | null;
   email: string | null;
-  phone: string | null;
   instagram: string | null;
   bio: string | null;
   experience: string | null;
@@ -77,7 +76,7 @@ export default function SettingsPage() {
 
     const { data } = await supabase
       .from("mua_profiles")
-      .select("*")
+      .select("id, first_name, last_name, instagram, bio, experience, experience_years, cities")
       .eq("id", user.id)
       .maybeSingle();
 
