@@ -126,7 +126,7 @@ begin
   select count(*)::integer into v_completed
   from public.bookings b
   where b.mua_id=p_mua_id and lower(coalesce(b.status,''))='completed'
-    and coalesce(b.booking_date::timestamp,b.created_at)>=now()-interval '12 months';
+    and coalesce(b.completed_at,b.booking_date::timestamp,b.created_at)>=now()-interval '12 months';
 
   select count(*)::integer,avg(r.rating)::numeric into v_reviews,v_rating
   from public.mua_reviews r join public.bookings b on b.id=r.booking_id
