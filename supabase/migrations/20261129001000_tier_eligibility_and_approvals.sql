@@ -349,6 +349,13 @@ begin
     update public.mua_tier_change_requests
     set status='withdrawn',updated_at=now(),decision_reason='Artist recovered eligibility before the downgrade decision.'
     where mua_id=p_mua_id and request_type='downgrade' and status='pending';
+    get diagnostics v_rows = row_count;
+    if v_rows > 0 then
+      insert into public.notifications(user_id,actor_id,booking_id,type,title,message,href,is_read)
+      values (p_mua_id,p_mua_id,null,'admin_update','You recovered your Beaura tier',
+        'You have met the requirements for your current tier again. The downgrade review has been withdrawn.',
+        '/dashboard/mua',false);
+    end if;
   end if;
 
   return jsonb_build_object('mua_id',p_mua_id,'current_tier',v_current,
@@ -480,6 +487,15 @@ begin
       decided_by=v_admin,decided_at=now(),updated_at=now()
   where id=v_req.id;
 
+  insert into public.notifications(user_id,actor_id,booking_id,type,title,message,href,is_read)
+  values (v_req.mua_id,v_admin,null,'admin_update',
+    case when p_decision='approve' then 'Beaura tier decision approved' else 'Beaura tier decision update' end,
+    case when p_decision='approve'
+      then 'Beaura approved your tier change. Your current tier is now ' || coalesce(initcap(v_req.to_tier),'unassigned') || '.'
+      else 'Beaura reviewed your tier request. Your current tier remains ' || coalesce(initcap(v_current),'unassigned') || '.'
+    end,
+    '/dashboard/mua',false);
+
   return jsonb_build_object('success',true,'decision',p_decision,'previous_tier',v_current,'new_tier',case when p_decision='approve' then v_req.to_tier else v_current end);
 end;
 $function$;
@@ -516,6 +532,10 @@ begin
     where mua_id=p_mua_id and status='pending';
   update public.mua_tier_downgrade_grace set status='rejected',reviewed_by=v_admin,reviewed_at=now(),review_reason='Admin override superseded the grace review.',updated_at=now()
     where mua_id=p_mua_id and status in ('grace_period','review_due');
+  insert into public.notifications(user_id,actor_id,booking_id,type,title,message,href,is_read)
+  values (p_mua_id,v_admin,null,'admin_update','Beaura tier updated',
+    'Beaura updated your artist tier to ' || coalesce(initcap(p_new_tier),'unassigned') || '.',
+    '/dashboard/mua',false);
   return jsonb_build_object('success',true,'previous_tier',v_old,'new_tier',p_new_tier);
 end;
 $function$;
