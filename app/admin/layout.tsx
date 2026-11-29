@@ -5,46 +5,57 @@ import { ReactNode, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import {
-  LayoutGrid,
-  Users,
-  UserCheck,
-  CalendarCheck,
-  MessageSquare,
-  Clock,
-  BarChart3,
-  Settings,
-  Menu,
-  X,
-  Wallet,
-  LogOut,
-  Tag,
-  CreditCard,
-  ReceiptText,
-  Activity,
-  History,
-  ShieldAlert,
+  LayoutDashboard, Users, UserCheck, CalendarCheck, MessageSquare,
+  Clock3, BarChart3, Settings, Menu, X, Wallet, LogOut, Tag,
+  CreditCard, ReceiptText, Activity, History, ShieldAlert,
+  Banknote, ClipboardList, Sparkles, ChevronRight
 } from "lucide-react";
 
-const NAV_ITEMS = [
-  { href: "/admin", label: "Dashboard", icon: LayoutGrid },
-  { href: "/admin/approvals", label: "Approvals", icon: Clock },
-  { href: "/admin/muas", label: "MUAs", icon: UserCheck },
-  { href: "/admin/artist-monitoring", label: "Artist Monitoring", icon: Activity },
-  { href: "/admin/risk-management", label: "Customer & Artist Risk", icon: ShieldAlert },
-  { href: "/admin/brides", label: "Brides", icon: Users },
-  { href: "/admin/bookings", label: "Bookings", icon: CalendarCheck },
-  { href: "/admin/finance", label: "Finance Overview", icon: ReceiptText },
-  { href: "/admin/audit-logs", label: "Audit Log", icon: History },
-  { href: "/admin/activity-alerts", label: "Activity & Alerts", icon: ShieldAlert },
-  { href: "/admin/payment-proofs", label: "Payment Proofs", icon: ReceiptText },
-  { href: "/admin/pending-deposits", label: "Pending Deposits", icon: Wallet },
-  { href: "/admin/mua-debts", label: "MUA Debts", icon: Wallet },
-  { href: "/admin/cancellation-requests", label: "Cancellation Requests", icon: Clock },
-  { href: "/admin/wallets", label: "Wallets", icon: CreditCard },
-  { href: "/admin/promotions", label: "Promotions", icon: Tag },
-  { href: "/admin/support", label: "Support", icon: MessageSquare },
-  { href: "/admin/reports", label: "Reports", icon: BarChart3 },
-  { href: "/admin/settings", label: "Settings", icon: Settings },
+const NAV_GROUPS = [
+  {
+    label: "Workspace",
+    items: [
+      { href: "/admin", label: "Overview", icon: LayoutDashboard },
+      { href: "/admin/bookings", label: "Bookings", icon: CalendarCheck },
+      { href: "/admin/cancellation-requests", label: "Booking Recovery", icon: ClipboardList },
+    ],
+  },
+  {
+    label: "People",
+    items: [
+      { href: "/admin/brides", label: "Customers", icon: Users },
+      { href: "/admin/muas", label: "Makeup artists", icon: UserCheck },
+      { href: "/admin/approvals", label: "Artist approvals", icon: Clock3 },
+      { href: "/admin/artist-monitoring", label: "Artist monitoring", icon: Activity },
+      { href: "/admin/risk-management", label: "Customer & artist risk", icon: ShieldAlert },
+    ],
+  },
+  {
+    label: "Money",
+    items: [
+      { href: "/admin/pending-deposits", label: "Deposits & transfers", icon: Banknote },
+      { href: "/admin/mua-debts", label: "MUA debts", icon: Wallet },
+      { href: "/admin/finance", label: "Finance overview", icon: ReceiptText },
+      { href: "/admin/payment-proofs", label: "Payment proofs", icon: CreditCard },
+      { href: "/admin/wallets", label: "Wallet balances", icon: Wallet },
+    ],
+  },
+  {
+    label: "Growth & support",
+    items: [
+      { href: "/admin/promotions", label: "Marketing & promotions", icon: Tag },
+      { href: "/admin/support", label: "Support inbox", icon: MessageSquare },
+      { href: "/admin/reports", label: "Reports & disputes", icon: BarChart3 },
+    ],
+  },
+  {
+    label: "Control",
+    items: [
+      { href: "/admin/activity-alerts", label: "Activity & alerts", icon: ShieldAlert },
+      { href: "/admin/audit-logs", label: "Audit log", icon: History },
+      { href: "/admin/settings", label: "Settings", icon: Settings },
+    ],
+  },
 ];
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
@@ -52,147 +63,88 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
 
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
+  useEffect(() => { setOpen(false); }, [pathname]);
 
   return (
-    <div className="min-h-screen bg-[#fffafc] text-[#171018]">
-      {open && (
-        <button
-          onClick={() => setOpen(false)}
-          className="fixed inset-0 z-40 bg-black/35 backdrop-blur-sm lg:hidden"
-          aria-label="Close menu"
-        />
-      )}
-
-      <aside
-        className={`fixed left-0 top-0 z-50 flex h-full w-[86%] max-w-[340px] flex-col border-r border-[#eadff5] bg-white shadow-2xl transition-transform duration-300 lg:hidden ${
-          open ? "translate-x-0" : "-translate-x-full"
-        }`}
-      >
-        <SidebarContent
-          pathname={pathname}
-          onClose={() => setOpen(false)}
-          mobile
-          onLogout={async () => {
-            await supabase.auth.signOut();
-            router.replace("/login");
-          }}
-        />
+    <div className="min-h-screen bg-[#faf8fb] text-[#211823]">
+      {open && <button onClick={() => setOpen(false)} className="fixed inset-0 z-40 bg-[#211823]/35 backdrop-blur-sm lg:hidden" aria-label="Close menu" />}
+      <aside className={`fixed inset-y-0 left-0 z-50 flex w-[86%] max-w-[320px] flex-col border-r border-[#eee5ec] bg-white shadow-2xl transition-transform duration-300 lg:hidden ${open ? "translate-x-0" : "-translate-x-full"}`}>
+        <SidebarContent pathname={pathname} mobile onClose={() => setOpen(false)} onLogout={async () => { await supabase.auth.signOut(); router.replace("/login"); }} />
       </aside>
 
       <div className="flex min-h-screen">
-        <aside className="hidden w-[290px] shrink-0 border-r border-[#eadff5] bg-white lg:flex lg:flex-col">
+        <aside className="sticky top-0 hidden h-screen w-[276px] shrink-0 border-r border-[#eee5ec] bg-white lg:flex lg:flex-col">
           <SidebarContent pathname={pathname} onLogout={async () => { await supabase.auth.signOut(); router.replace("/login"); }} />
         </aside>
-
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 border-b border-[#eadff5] bg-[#fffafc]/90 backdrop-blur-xl">
-            <div className="flex h-16 items-center justify-between px-4 sm:px-8">
+          <header className="sticky top-0 z-30 border-b border-[#eee5ec] bg-white/90 backdrop-blur-xl">
+            <div className="flex h-[72px] items-center justify-between px-4 sm:px-8">
               <div className="flex items-center gap-3">
-                <button
-                  onClick={() => setOpen(true)}
-                  className="grid h-11 w-11 place-items-center rounded-full border border-[#eadff5] bg-white lg:hidden"
-                  aria-label="Open menu"
-                >
-                  <Menu size={19} />
-                </button>
-
+                <button onClick={() => setOpen(true)} className="grid h-10 w-10 place-items-center rounded-xl border border-[#eee5ec] bg-white lg:hidden" aria-label="Open menu"><Menu size={18} /></button>
                 <div>
-                  <p className="text-xs uppercase tracking-[0.18em] text-purple-700">
-                    Beaura admin
-                  </p>
-                  <p className="text-sm text-[#6f6077]">
-                    Manage approvals, users, bookings, deposits, wallets, and support.
-                  </p>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#a16c8a]">Beaura operations</p>
+                  <p className="mt-0.5 text-sm font-medium text-[#332733]">{currentSection(pathname)}</p>
                 </div>
               </div>
+              <Link href="/admin" className="inline-flex items-center gap-2 rounded-full border border-[#eee5ec] px-3 py-2 text-xs font-medium text-[#6f6077] transition hover:border-[#caa8bb] hover:text-[#332733]">
+                <Sparkles size={14} /> Admin workspace
+              </Link>
             </div>
           </header>
-
-          <main className="min-w-0 flex-1 p-4 sm:p-8">{children}</main>
+          <main className="min-w-0 flex-1 p-4 sm:p-7 lg:p-8">{children}</main>
         </div>
       </div>
     </div>
   );
 }
 
-function SidebarContent({
-  pathname,
-  onClose,
-  mobile = false,
-  onLogout,
-}: {
-  pathname: string;
-  onClose?: () => void;
-  mobile?: boolean;
-  onLogout: () => void;
+function currentSection(pathname: string) {
+  for (const group of NAV_GROUPS) {
+    const item = group.items.find((entry) => entry.href === "/admin" ? pathname === "/admin" : pathname === entry.href || pathname.startsWith(entry.href + "/"));
+    if (item) return item.label;
+  }
+  return "Admin workspace";
+}
+
+function SidebarContent({ pathname, onClose, mobile = false, onLogout }: {
+  pathname: string; onClose?: () => void; mobile?: boolean; onLogout: () => void;
 }) {
   return (
     <>
-      <div className="border-b border-[#eadff5] px-6 py-6">
+      <div className="border-b border-[#eee5ec] px-5 pb-5 pt-6">
         <div className="flex items-center justify-between">
-          <Link
-            href="/admin"
-            className="text-3xl font-light tracking-[-0.08em] text-[#171018]"
-          >
-            Beaura
-          </Link>
-
-          {mobile && (
-            <button
-              onClick={onClose}
-              className="grid h-10 w-10 place-items-center rounded-full border border-[#eadff5] bg-[#fffafc]"
-              aria-label="Close menu"
-            >
-              <X size={18} />
-            </button>
-          )}
+          <Link href="/admin" className="text-[2rem] font-light tracking-[-0.09em] text-[#211823]">Beaura<span className="text-[#bd8ca7]">.</span></Link>
+          {mobile && <button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full border border-[#eee5ec]" aria-label="Close menu"><X size={17} /></button>}
         </div>
-
-        <div className="mt-6 rounded-[1.6rem] border border-[#eadff5] bg-[#faf7ff] p-4">
-          <p className="text-xs uppercase tracking-[0.18em] text-purple-700">
-            admin space
-          </p>
-          <p className="mt-2 text-lg font-medium text-[#171018]">
-            Control center
-          </p>
-          <p className="mt-1 text-sm leading-6 text-[#6f6077]">
-            Keep Beaura polished, safe, and organized.
-          </p>
+        <div className="mt-5 rounded-2xl bg-[#fbf5f8] p-4">
+          <div className="flex items-center gap-2 text-[#a16c8a]"><Sparkles size={14} /><span className="text-[10px] font-semibold uppercase tracking-[0.2em]">Admin workspace</span></div>
+          <p className="mt-2 text-sm font-medium text-[#332733]">The Beaura control room</p>
+          <p className="mt-1 text-xs leading-5 text-[#897b87]">People, bookings, money and customer care.</p>
         </div>
       </div>
-
-      <nav className="flex-1 space-y-2 overflow-y-auto px-5 py-6">
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-
-          const active =
-            item.href === "/admin"
-              ? pathname === "/admin"
-              : pathname === item.href || pathname.startsWith(`${item.href}/`);
-
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-sm transition ${
-                active
-                  ? "bg-[#f7efff] text-purple-700"
-                  : "text-[#6f6077] hover:bg-[#faf7ff] hover:text-[#171018]"
-              }`}
-            >
-              <Icon size={18} />
-              {item.label}
-            </Link>
-          );
-        })}
+      <nav className="flex-1 space-y-5 overflow-y-auto px-4 py-5">
+        {NAV_GROUPS.map((group) => (
+          <section key={group.label}>
+            <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#aa9ba7]">{group.label}</p>
+            <div className="space-y-1">
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const active = item.href === "/admin" ? pathname === "/admin" : pathname === item.href || pathname.startsWith(item.href + "/");
+                return (
+                  <Link key={item.href} href={item.href} className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] transition ${active ? "bg-[#f7edf2] font-semibold text-[#8f5575]" : "text-[#716572] hover:bg-[#faf7f9] hover:text-[#332733]"}`}>
+                    <Icon size={16} className={active ? "text-[#a16c8a]" : "text-[#a99ba7]"} />
+                    <span className="flex-1">{item.label}</span>
+                    {active && <ChevronRight size={14} />}
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        ))}
       </nav>
-
-      <div className="border-t border-[#eadff5] p-5">
-        <button onClick={onLogout} className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm text-red-600 transition hover:bg-red-50"><LogOut size={18} />Log out</button>
-        <p className="px-4 pt-2 text-xs text-[#8a7d91]">Beaura Admin v1.0</p>
+      <div className="border-t border-[#eee5ec] p-4">
+        <button onClick={onLogout} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm text-[#a34f63] transition hover:bg-red-50"><LogOut size={16} />Log out</button>
+        <p className="px-3 pt-1 text-[10px] text-[#aa9ba7]">BEAURA · ADMIN</p>
       </div>
     </>
   );
