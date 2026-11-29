@@ -32,7 +32,8 @@ type WalletTransaction = {
 
 type WalletDebt = { id: string; booking_id: string; original_amount: number; remaining_amount: number; status: string; reason: string; created_at: string };
 
-type DebtRepayment = { id:string; booking_id:string; amount:number; repayment_method:string; transfer_reference:string|null; created_at:string; };\ntype Filter = "all" | "earning" | "freeze" | "unfreeze";
+type DebtRepayment = { id:string; booking_id:string; amount:number; repayment_method:string; transfer_reference:string|null; created_at:string; };
+type Filter = "all" | "earning" | "freeze" | "unfreeze";
 
 export default function MuaWalletPage() {
   const [wallet, setWallet] = useState<MuaWallet | null>(null);
@@ -40,16 +41,11 @@ export default function MuaWalletPage() {
   const [repayments, setRepayments] = useState<DebtRepayment[]>([]);
   const [debts, setDebts] = useState<WalletDebt[]>([]);
   const [loading, setLoading] = useState(true);
-  const [requesting, setRequesting] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
 
-  const [payoutOpen, setPayoutOpen] = useState(false);
-  const [payoutAmount, setPayoutAmount] = useState("");
-  const [payoutMethod, setPayoutMethod] = useState("");
-  const [payoutDetails, setPayoutDetails] = useState("");
 
   useEffect(() => {
     loadWallet();
@@ -196,8 +192,7 @@ export default function MuaWalletPage() {
         </h1>
 
         <p className="mt-4 max-w-2xl text-sm leading-7 text-[#6f6077]">
-          Track your Beaura earnings, payout requests, frozen balance, and
-          completed withdrawals.
+          Track your Beaura earnings, balances, and cancellation-debt repayments.
         </p>
       </div>
 
@@ -288,8 +283,6 @@ export default function MuaWalletPage() {
                       [
                         "all",
                         "earning",
-                        "payout_request",
-                        "payout_completed",
                         "freeze",
                         "unfreeze",
                       ] as Filter[]
