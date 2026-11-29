@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
+import ReportUserButton from "@/components/reports/ReportUserButton";
 import {
   ArrowLeft,
   Heart,
@@ -589,6 +590,7 @@ export default function MuaProfilePage() {
                 <MessageCircle size={16} />
                 Message artist
               </button>
+              <ReportUserButton reportedUserId={mua.id} reportedUserLabel={artistName} />
             </div>
           </div>
         </section>
