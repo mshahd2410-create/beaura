@@ -12,6 +12,8 @@ import {
   MapPin,
   ShieldCheck,
   Sparkles,
+  ChevronLeft,
+  ChevronRight,
   X,
   Users,
   Star,
@@ -83,6 +85,7 @@ export default function MuaProfilePage() {
   const [portfolioCategory, setPortfolioCategory] = useState("all");
   const [availabilityDays, setAvailabilityDays] = useState<AvailabilityDay[]>([]);
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
+  const [calendarMonthOffset, setCalendarMonthOffset] = useState(0);
   const [locationOptions, setLocationOptions] = useState<LocationOption[]>([]);
 
   const loadMua = useCallback(async () => {
@@ -184,7 +187,7 @@ export default function MuaProfilePage() {
     }).format(new Date());
     const { data: availabilityRows, error: availabilityError } = await supabase.rpc(
       "get_mua_availability_preview",
-      { p_mua_id: id, p_from_date: cairoToday, p_days: 14 }
+      { p_mua_id: id, p_from_date: cairoToday, p_days: 62 }
     );
     if (availabilityError) {
       console.error("Error loading availability preview:", availabilityError);
@@ -459,6 +462,35 @@ export default function MuaProfilePage() {
           )
         )
       : null;
+
+  const cairoToday = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Cairo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  const currentCairoDate = new Date(`${cairoToday}T12:00:00`);
+  const calendarDate = new Date(currentCairoDate.getFullYear(), currentCairoDate.getMonth() + calendarMonthOffset, 1, 12);
+  const calendarYear = calendarDate.getFullYear();
+  const calendarMonth = calendarDate.getMonth();
+  const firstWeekday = (new Date(calendarYear, calendarMonth, 1).getDay() + 6) % 7;
+  const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+  const availabilityByDate = new Map(
+    availabilityDays.map((day) => [day.preview_date, day.availability_status])
+  );
+  const calendarCellCount = Math.ceil((firstWeekday + daysInMonth) / 7) * 7;
+  const canShowNextMonth = calendarMonthOffset < 2;
+  const calendarCells = Array.from({ length: calendarCellCount }, (_, index) => {
+    const dayNumber = index - firstWeekday + 1;
+    if (dayNumber < 1 || dayNumber > daysInMonth) return null;
+    const date = `${calendarYear}-${String(calendarMonth + 1).padStart(2, "0")}-${String(dayNumber).padStart(2, "0")}`;
+    return {
+      date,
+      dayNumber,
+      isPast: date < cairoToday,
+      status: availabilityByDate.get(date) || null,
+    };
+  });
 
   return (
     <main className="min-h-screen overflow-x-hidden bg-[#fffafc] px-4 pb-28 pt-24 text-[#171018] sm:px-6 lg:px-8">
@@ -803,32 +835,71 @@ export default function MuaProfilePage() {
         </section>
 
         {/* AVAILABILITY PREVIEW */}
-        <section className="rounded-[2.5rem] border border-[#eadff5] bg-white p-6 shadow-sm sm:p-8">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <section className="rounded-[2rem] border border-[#eadff5] bg-white p-4 shadow-sm sm:rounded-[2.5rem] sm:p-8">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-xs uppercase tracking-[0.22em] text-purple-700">Next 14 days</p>
-              <h2 className="mt-2 text-3xl font-light tracking-[-0.06em]">Availability preview</h2>
-              <p className="mt-2 text-sm text-[#6f6077]">Dates with existing appointments or blocked time may have limited availability. All other dates still need confirmation from the artist.</p>
+              <p className="text-xs uppercase tracking-[0.22em] text-purple-700">Artist calendar</p>
+              <h2 className="mt-2 text-2xl font-light tracking-[-0.06em] sm:text-3xl">Availability</h2>
+              <p className="mt-2 max-w-xl text-xs leading-6 text-[#6f6077] sm:text-sm">
+                Check the calendar before choosing a date. Grey days have existing bookings or blocked time; other dates still need the artist’s confirmation.
+              </p>
             </div>
-            <button onClick={goToBooking} className="rounded-full bg-[#171018] px-5 py-3 text-sm font-medium text-white">Request a date</button>
+            <button onClick={goToBooking} className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[#171018] px-5 py-3 text-sm font-medium text-white sm:w-auto">Request a date</button>
           </div>
+
           {availabilityLoading ? (
-            <p className="mt-5 text-sm text-[#6f6077]">Checking dates…</p>
+            <p className="mt-5 rounded-2xl bg-[#fffafc] p-5 text-center text-sm text-[#6f6077]">Loading artist calendar…</p>
           ) : availabilityDays.length > 0 ? (
-            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
-              {availabilityDays.map((day) => {
-                const limited = day.availability_status === "Limited availability";
-                return (
-                  <div key={day.preview_date} className="rounded-2xl border border-[#eadff5] bg-[#fffafc] p-3">
-                    <p className="text-sm font-medium text-[#171018]">{new Date(day.preview_date + "T12:00:00").toLocaleDateString("en-EG", { weekday: "short" })}</p>
-                    <p className="mt-1 text-xs text-[#8a7d91]">{new Date(day.preview_date + "T12:00:00").toLocaleDateString("en-EG", { day: "numeric", month: "short" })}</p>
-                    <p className={`mt-3 text-xs font-medium ${limited ? "text-amber-700" : "text-purple-700"}`}>{limited ? "Limited availability" : "Ask to confirm"}</p>
-                  </div>
-                );
-              })}
+            <div className="mt-5 rounded-2xl border border-[#eadff5] bg-[#fffafc] p-3 sm:p-5">
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCalendarMonthOffset((value) => Math.max(0, value - 1))}
+                  disabled={calendarMonthOffset === 0}
+                  aria-label="Previous month"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#eadff5] bg-white text-[#6f6077] disabled:opacity-30"
+                ><ChevronLeft size={17} /></button>
+                <h3 className="text-center text-base font-medium text-[#171018]">
+                  {calendarDate.toLocaleDateString("en-EG", { month: "long", year: "numeric" })}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setCalendarMonthOffset((value) => Math.min(2, value + 1))}
+                  disabled={!canShowNextMonth}
+                  aria-label="Next month"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#eadff5] bg-white text-[#6f6077] disabled:opacity-30"
+                ><ChevronRight size={17} /></button>
+              </div>
+              <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+                {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((weekday) => (
+                  <div key={weekday} className="pb-1 text-center text-[10px] font-medium text-[#8a7d91] sm:text-xs">{weekday}</div>
+                ))}
+                {calendarCells.map((cell, index) => {
+                  if (!cell) return <div key={`empty-${index}`} aria-hidden="true" className="aspect-square" />;
+                  const limited = !!cell.status && /limited|unavailable|blocked|booked/i.test(cell.status);
+                  const checked = !!cell.status;
+                  return (
+                    <div
+                      key={cell.date}
+                      title={cell.status || (cell.isPast ? "Past date" : "Availability not checked")}
+                      aria-label={`${cell.date}: ${cell.status || (cell.isPast ? "past date" : "availability not checked")}`}
+                      className={`relative flex aspect-square min-w-0 flex-col items-center justify-center rounded-xl border text-xs sm:rounded-2xl sm:text-sm ${cell.isPast ? "border-transparent bg-transparent text-[#c8bdcc]" : limited ? "border-[#e5e0e7] bg-[#e9e6eb] text-[#8a8490]" : "border-[#eadff5] bg-white text-[#171018]"}`}
+                    >
+                      <span className="font-medium">{cell.dayNumber}</span>
+                      {!cell.isPast && checked && !limited && <span className="mt-0.5 h-1 w-1 rounded-full bg-purple-600 sm:h-1.5 sm:w-1.5" />}
+                      {!cell.isPast && limited && <span className="mt-0.5 h-1 w-1 rounded-full bg-[#9a929f] sm:h-1.5 sm:w-1.5" />}
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-[#eee6f2] pt-3 text-[10px] text-[#6f6077] sm:text-xs">
+                <span className="inline-flex items-center gap-2"><span className="h-3 w-3 rounded bg-[#e9e6eb]" /> Existing booking / blocked time</span>
+                <span className="inline-flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-purple-600" /> No conflict shown</span>
+              </div>
+              <p className="mt-3 text-[10px] leading-5 text-[#8a7d91] sm:text-xs">A grey day may still have some availability. The artist confirms the exact date and time when you send a request.</p>
             </div>
           ) : (
-            <p className="mt-5 rounded-2xl bg-[#fffafc] p-4 text-sm text-[#6f6077]">Availability preview is temporarily unavailable. Please request a date and the artist can confirm it.</p>
+            <p className="mt-5 rounded-2xl bg-[#fffafc] p-4 text-sm text-[#6f6077]">The calendar is temporarily unavailable. You can still request a date and the artist will confirm it.</p>
           )}
         </section>
 
