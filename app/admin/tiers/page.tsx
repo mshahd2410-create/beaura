@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import { RefreshCw, Search, ShieldCheck, Users, Clock3, Award } from "lucide-react";
+import { RefreshCw, Search } from "lucide-react";
 
 type TierKey = "bronze" | "silver" | "gold" | "elite";
 type Tier = { tier_key: TierKey; display_name: string; description: string; sort_order: number; requirements: Record<string, unknown>; benefits: string[]; is_active: boolean };
@@ -45,6 +45,8 @@ export default function TierManagementPage() {
 
   const load=useCallback(async()=>{
     setLoading(true);setError("");
+    const { error: refreshError } = await supabase.rpc("admin_refresh_mua_tier_evaluations");
+    if (refreshError) setError(refreshError.message);
     const [t,a,r,g,h,e]=await Promise.all([
       supabase.from("beaura_tier_definitions").select("*").order("sort_order"),
       supabase.from("mua_profiles").select("id,first_name,last_name,beaura_tier,verified,cities").order("created_at",{ascending:false}),
