@@ -734,7 +734,7 @@ export default function MuaProfilePage() {
                   <Sparkles size={17} className="text-purple-700" />
                   <p className="text-xs uppercase tracking-[0.16em] text-purple-700">Beaura artist tier</p>
                 </div>
-                <p className="mt-1 text-lg font-semibold text-[#171018]">{mua.beaura_tier}</p>
+                <p className="mt-1 text-lg font-semibold text-[#171018]">{({ bronze: "Bronze · Rising Artist", silver: "Silver · Trusted Artist", gold: "Gold · Premium Artist", elite: "Elite · Beaura Select" } as Record<string, string>)[String(mua.beaura_tier).toLowerCase()] || mua.beaura_tier}</p>
               </div>
             )}
 
