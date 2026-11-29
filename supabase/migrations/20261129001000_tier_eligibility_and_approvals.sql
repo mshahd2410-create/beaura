@@ -397,6 +397,25 @@ begin
 end;
 $function$;
 
+-- Keep the public metric RPC aligned with the same server-side source of truth.
+create or replace function public.get_mua_tier_metrics(p_mua_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = pg_catalog, public
+as $function$
+begin
+  if auth.uid() is null or not (
+    auth.uid() = p_mua_id
+    or exists (select 1 from public.admins a where a.user_id = auth.uid())
+  ) then
+    raise exception 'You are not allowed to view these tier metrics.';
+  end if;
+  return public.compute_mua_tier_metrics_internal(p_mua_id);
+end;
+$function$;
+
 create or replace function public.admin_refresh_mua_tier_evaluations()
 returns integer
 language plpgsql
