@@ -10,7 +10,36 @@ export default function BrideMessagesPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchConversations();
+    let active = true;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+
+    async function init() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!active) return;
+      if (!user) {
+        setLoading(false);
+        return;
+      }
+
+      await fetchConversations();
+      if (!active) return;
+
+      channel = supabase
+        .channel(`bride-inbox-${user.id}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, () => {
+          if (active) void fetchConversations();
+        })
+        .on("postgres_changes", { event: "*", schema: "public", table: "conversations", filter: `bride_id=eq.${user.id}` }, () => {
+          if (active) void fetchConversations();
+        })
+        .subscribe();
+    }
+
+    void init();
+    return () => {
+      active = false;
+      if (channel) void supabase.removeChannel(channel);
+    };
   }, []);
 
   async function fetchConversations() {
@@ -113,10 +142,10 @@ export default function BrideMessagesPage() {
                 `${conv.mua_profiles?.first_name || ""} ${conv.mua_profiles?.last_name || ""}`.trim() ||
                 "Makeup artist";
 
-              const unread =
-                lastMessage &&
-                !lastMessage.is_read &&
-                lastMessage.sender_id !== conv.bride_id;
+              const unreadCount = (conv.messages || []).filter(
+                (message: any) => !message.is_read && message.sender_id !== conv.bride_id
+              ).length;
+              const unread = unreadCount > 0;
 
               return (
                 <Link
@@ -137,7 +166,9 @@ export default function BrideMessagesPage() {
                           </h2>
 
                           {unread && (
-                            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-purple-600" />
+                            <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-purple-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                              {unreadCount > 9 ? "9+" : unreadCount}
+                            </span>
                           )}
                         </div>
 
