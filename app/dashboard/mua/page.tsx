@@ -618,7 +618,9 @@ export default function MuaDashboardPage() {
             )}
             {tierDowngradeGrace && (
               <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-                Your tier is under a 30-day recovery review. Please improve the requirements before {new Date(tierDowngradeGrace.grace_ends_at).toLocaleDateString()}.
+                {tierDowngradeGrace.status === "review_due"
+                  ? "Your 30-day recovery period has ended. Beaura will review your tier; your current tier remains active until an admin decision."
+                  : `Your tier is under a 30-day recovery review. Please improve the requirements before ${new Date(tierDowngradeGrace.grace_ends_at).toLocaleDateString()}.`}
               </p>
             )}
           </div>
