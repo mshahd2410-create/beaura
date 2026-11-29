@@ -119,6 +119,7 @@ export default function MuaProfilePage() {
           name,
           price,
           duration_minutes,
+          is_trial,
           group_pricing_enabled,
           mua_service_group_tiers (
             id,
@@ -653,6 +654,11 @@ export default function MuaProfilePage() {
                   <h3 className="mt-5 text-2xl font-light tracking-[-0.05em]">
                     {service.name}
                   </h3>
+                  {service.is_trial && (
+                    <span className="mt-2 inline-flex rounded-full bg-[#f4eafa] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-purple-800">
+                      Trial Makeup
+                    </span>
+                  )}
 
                   <div className="mt-4 rounded-2xl bg-white p-4">
                     <p className="text-xs uppercase tracking-[0.14em] text-[#8a7d91]">Service price</p>
