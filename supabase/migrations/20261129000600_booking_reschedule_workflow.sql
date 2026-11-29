@@ -160,6 +160,7 @@ declare
   v_conflict record;
 begin
   if v_actor is null then raise exception 'Please sign in to respond to this request.'; end if;
+  if p_accept is null then raise exception 'Choose whether to accept or decline the request.'; end if;
   if v_note is not null and length(v_note) > 500 then
     raise exception 'The response note must be 500 characters or fewer.';
   end if;
