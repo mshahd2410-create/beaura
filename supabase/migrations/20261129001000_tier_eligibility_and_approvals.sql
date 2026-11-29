@@ -247,6 +247,8 @@ begin
   from public.beaura_tier_definitions where tier_key = v_current;
   select coalesce(sort_order,0) into v_recommended_rank
   from public.beaura_tier_definitions where tier_key = v_recommended;
+  v_current_rank := coalesce(v_current_rank,0);
+  v_recommended_rank := coalesce(v_recommended_rank,0);
 
   insert into public.mua_tier_evaluations(mua_id,current_tier,recommended_tier,metrics_snapshot,evaluated_at)
   values (p_mua_id,v_current,v_recommended,v_metrics,now())
