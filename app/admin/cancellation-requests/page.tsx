@@ -139,7 +139,7 @@ export default function CancellationRequestsPage() {
       const matchesFilter =
         filter === "all" ||
         (filter === "debt" && Number(request.mua_repayment_amount || 0) > 0) ||
-        (filter === "decision" && (request.request_status === "awaiting_admin_decision" || request.repayment_status === "received"));
+        (filter === "decision" && request.request_status === "awaiting_admin_decision");
       return matchesSearch && matchesFilter;
     });
   }, [requests, bookings, brides, search, filter]);
@@ -275,9 +275,7 @@ export default function CancellationRequestsPage() {
         <div className="space-y-4">
           {visibleRequests.map((request) => {
             const booking = bookings[request.booking_id];
-            const overdue = isOverdue(request);
-            const deadline = request.repayment_deadline ? new Date(request.repayment_deadline) : null;
-            const canDecide = !request.admin_decision && (request.request_status === "awaiting_admin_decision" || request.repayment_status === "received" || request.repayment_status === "overdue");
+            const canDecide = !request.admin_decision && request.request_status === "awaiting_admin_decision";
             const canMarkTransferred = request.admin_decision === "cancel_and_refunded" && request.refund_status === "pending";
             return (
               <article key={request.id} className="overflow-hidden rounded-[1.8rem] border border-[#eadfe5] bg-white shadow-sm">
@@ -305,7 +303,6 @@ export default function CancellationRequestsPage() {
                   <Info label="Refund eligible" value={request.refund_eligible ? "Yes" : "No"} />
                   <Info label="Refund amount" value={money(request.refund_amount)} />
                   <Info label="Fee refund" value={money(request.platform_fee_refund_amount)} />
-                  <Info label="Repayment status" value={request.repayment_status.replaceAll("_", " ")} />
                 </div>
 
                 <div className="mx-5 rounded-2xl border border-[#f0e7ed] bg-[#fffafc] p-4 sm:mx-6">
