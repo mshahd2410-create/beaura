@@ -85,20 +85,6 @@ const TIER_BADGE_STYLES: Record<TierKey, string> = {
   gold: "border-amber-200 bg-amber-50 text-amber-800",
   elite: "border-[#d8cce8] bg-[#eeeaf5] text-[#55436f]",
 };
-function tierMeetsRequirements(tier: TierDefinition, metrics: {
-  completed: number; reviews: number; rating: number | null;
-  cancellationRate: number | null; profileCompletion: number; verified: boolean;
-}) {
-  const r = tier.requirements || {};
-  if (r.verified === true && !metrics.verified) return false;
-  if (metrics.completed < Number(r.completed_bookings || 0)) return false;
-  if (metrics.reviews < Number(r.minimum_reviews || 0)) return false;
-  if (Number(r.minimum_rating || 0) > 0 && (metrics.rating === null || metrics.rating < Number(r.minimum_rating))) return false;
-  if (Number(r.maximum_cancellation_rate ?? 100) < 100 && (metrics.cancellationRate === null || metrics.cancellationRate > Number(r.maximum_cancellation_rate))) return false;
-  if (metrics.profileCompletion < Number(r.profile_completion || 0)) return false;
-  return true;
-}
-
 export default function MuaDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [muaName, setMuaName] = useState("beautiful");
@@ -114,6 +100,10 @@ export default function MuaDashboardPage() {
   const [tierDefinitions, setTierDefinitions] = useState<TierDefinition[]>([]);
   const [tierHistory, setTierHistory] = useState<TierHistoryItem[]>([]);
   const [tierLoadError, setTierLoadError] = useState("");
+  const [tierMetricsSnapshot, setTierMetricsSnapshot] = useState<Record<string, any>>({});
+  const [tierRecommended, setTierRecommended] = useState<TierKey | null>(null);
+  const [tierPendingRequest, setTierPendingRequest] = useState<any>(null);
+  const [tierDowngradeGrace, setTierDowngradeGrace] = useState<any>(null);
 
   useEffect(() => {
     loadDashboard();
@@ -282,23 +272,14 @@ export default function MuaDashboardPage() {
       );
     }
 
-    const tierCutoff = new Date();
-    tierCutoff.setFullYear(tierCutoff.getFullYear() - 1);
-    const [tierReviewsResult, tierDefinitionsResult, tierHistoryResult] = await Promise.all([
-      supabase.from("mua_reviews").select("id, mua_id, rating, created_at")
-        .eq("mua_id", user.id).gte("created_at", tierCutoff.toISOString()),
-      supabase.from("beaura_tier_definitions")
-        .select("tier_key, display_name, description, sort_order, requirements, benefits, is_active")
-        .eq("is_active", true).order("sort_order", { ascending: true }),
-      supabase.from("mua_tier_history")
-        .select("id, previous_tier, new_tier, action, reason, created_at")
-        .eq("mua_id", user.id).order("created_at", { ascending: false }).limit(10),
-    ]);
-    const tierErrors = [tierReviewsResult.error, tierDefinitionsResult.error, tierHistoryResult.error].filter(Boolean);
-    setTierLoadError(tierErrors.map((item) => item?.message || "Tier information unavailable").join(" · "));
-    setTierReviews((tierReviewsResult.data || []) as TierReview[]);
-    setTierDefinitions((tierDefinitionsResult.data || []) as TierDefinition[]);
-    setTierHistory((tierHistoryResult.data || []) as TierHistoryItem[]);
+    const { data: tierStatusData, error: tierStatusError } = await supabase.rpc("get_my_mua_tier_status");
+    setTierLoadError(tierStatusError?.message || "");
+    setTierMetricsSnapshot(tierStatusData?.metrics || {});
+    setTierRecommended((tierStatusData?.recommended_tier || null) as TierKey | null);
+    setTierPendingRequest(tierStatusData?.pending_request || null);
+    setTierDowngradeGrace(tierStatusData?.downgrade_grace || null);
+    setTierDefinitions((tierStatusData?.tiers || []) as TierDefinition[]);
+    setTierHistory((tierStatusData?.history || []) as TierHistoryItem[]);
 
     const bookingsWithNames = bookingRows.map((booking) => {
       const bride = brideNames?.find((item: any) => item.bride_id === booking.bride_id);
@@ -426,43 +407,27 @@ export default function MuaDashboardPage() {
     return totals;
   }, [bookings]);
 
-  const tierMetrics = useMemo(() => {
-    const cutoff = new Date();
-    cutoff.setFullYear(cutoff.getFullYear() - 1);
-    const ownBookings = bookings.filter((booking) => new Date(booking.created_at || 0).getTime() >= cutoff.getTime());
-    const completed = ownBookings.filter((booking) => String(booking.status || "").toLowerCase() === "completed").length;
-    const cancelledByArtist = ownBookings.filter((booking) => {
-      const status = String(booking.status || "").toLowerCase();
-      const actor = String((booking as Booking & { cancelled_by?: string | null }).cancelled_by || "").toLowerCase();
-      return status.startsWith("cancelled") && (actor === profile?.id?.toLowerCase() || actor === "mua" || actor === "artist");
-    }).length;
-    const confirmedBookings = ownBookings.filter((booking) => {
-      const status = String(booking.status || "").toLowerCase();
-      return ["confirmed", "completed"].includes(status) || status.startsWith("cancelled");
-    }).length;
-    const reviewCount = tierReviews.length;
-    const rating = reviewCount ? tierReviews.reduce((total, review) => total + Number(review.rating || 0), 0) / reviewCount : null;
-    const profileChecks = [!!profilePhone, !!profile?.instagram, !!profile?.bio, !!profile?.experience,
-      profile?.experience_years !== null && profile?.experience_years !== undefined, !!profile?.cities?.length];
-    return {
-      completed, reviews: reviewCount, rating,
-      cancellationRate: confirmedBookings ? (cancelledByArtist / confirmedBookings) * 100 : null,
-      confirmedBookings,
-      profileCompletion: Math.round(profileChecks.filter(Boolean).length / profileChecks.length * 100),
-      verified: !!profile?.verified,
-    };
-  }, [bookings, tierReviews, profile, profilePhone]);
+  const tierMetrics = useMemo(() => ({
+    completed: Number(tierMetricsSnapshot.completed_bookings || 0),
+    reviews: Number(tierMetricsSnapshot.review_count || 0),
+    rating: tierMetricsSnapshot.average_rating == null ? null : Number(tierMetricsSnapshot.average_rating),
+    cancellationRate: tierMetricsSnapshot.cancellation_rate == null ? null : Number(tierMetricsSnapshot.cancellation_rate),
+    confirmedBookings: Number(tierMetricsSnapshot.confirmed_bookings || 0),
+    profileCompletion: Number(tierMetricsSnapshot.profile_completion || 0),
+    verified: !!tierMetricsSnapshot.verified,
+  }), [tierMetricsSnapshot]);
 
   const currentTierKey = TIER_ORDER.includes(String(profile?.beaura_tier || "").toLowerCase() as TierKey)
     ? (String(profile?.beaura_tier).toLowerCase() as TierKey) : null;
   const currentTierIndex = currentTierKey ? TIER_ORDER.indexOf(currentTierKey) : -1;
   const currentTierDefinition = tierDefinitions.find((tier) => tier.tier_key === currentTierKey) || null;
-  const targetTierDefinition = currentTierKey
-    ? tierDefinitions.find((tier) => tier.sort_order === currentTierIndex + 2) || null
-    : tierDefinitions.find((tier) => tier.tier_key === "bronze") || null;
-  const eligibleTierDefinition = [...tierDefinitions]
-    .filter((tier) => tierMeetsRequirements(tier, tierMetrics))
-    .sort((a, b) => b.sort_order - a.sort_order)[0] || null;
+  const eligibleTierDefinition = tierDefinitions.find((tier) => tier.tier_key === tierRecommended) || null;
+  const recommendedIsUpgrade = !!eligibleTierDefinition && TIER_ORDER.indexOf(eligibleTierDefinition.tier_key) > currentTierIndex;
+  const targetTierDefinition = recommendedIsUpgrade
+    ? eligibleTierDefinition
+    : currentTierKey
+      ? tierDefinitions.find((tier) => tier.sort_order === currentTierIndex + 2) || null
+      : tierDefinitions.find((tier) => tier.tier_key === "bronze") || null;
 
   const tierRequirementChecks = useMemo(() => {
     if (!targetTierDefinition) return [];
@@ -636,14 +601,24 @@ export default function MuaDashboardPage() {
             </p>
             {eligibleTierDefinition && (
               <p className="mt-3 inline-flex rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800">
-                {currentTierKey && TIER_ORDER.indexOf(eligibleTierDefinition.tier_key) <= currentTierIndex
-                  ? `You currently meet the ${eligibleTierDefinition.display_name} requirements.`
-                  : `Eligible for ${eligibleTierDefinition.display_name} — awaiting Beaura admin approval.`}
+                {recommendedIsUpgrade
+                  ? `Eligible for ${eligibleTierDefinition.display_name} — awaiting Beaura admin approval.`
+                  : `Your current tier remains ${eligibleTierDefinition.display_name}.`}
               </p>
             )}
             {!eligibleTierDefinition && (
               <p className="mt-3 text-xs text-[#897b87]">
                 Eligibility is evaluated using your last 12 months of activity. Tier assignments and upgrades require Beaura admin approval.
+              </p>
+            )}
+            {tierPendingRequest && (
+              <p className="mt-3 rounded-xl border border-purple-100 bg-purple-50 p-3 text-xs text-purple-800">
+                Your {tierPendingRequest.request_type} request for {tierPendingRequest.to_tier || "a tier review"} is awaiting Beaura admin review.
+              </p>
+            )}
+            {tierDowngradeGrace && (
+              <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                Your tier is under a 30-day recovery review. Please improve the requirements before {new Date(tierDowngradeGrace.grace_ends_at).toLocaleDateString()}.
               </p>
             )}
           </div>
