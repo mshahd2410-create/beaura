@@ -154,6 +154,13 @@ export default function CancellationRequestsPage() {
         (filter === "debt" && Number(request.mua_repayment_amount || 0) > 0) ||
         (filter === "decision" && request.request_status === "awaiting_admin_decision");
       return matchesSearch && matchesFilter;
+    }).sort((a, b) => {
+      const ba = bookings[a.booking_id];
+      const bb = bookings[b.booking_id];
+      const da = ba?.booking_date || a.event_date || "9999-12-31";
+      const db = bb?.booking_date || b.event_date || "9999-12-31";
+      const dateOrder = da.localeCompare(db);
+      return dateOrder || (ba?.booking_time || "23:59").localeCompare(bb?.booking_time || "23:59");
     });
   }, [requests, bookings, brides, search, filter]);
 
@@ -206,9 +213,9 @@ export default function CancellationRequestsPage() {
         <div className="flex flex-col gap-5 bg-gradient-to-br from-[#fff8fb] via-white to-[#f8f2fb] p-6 sm:p-8 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#a36f8c]">Beaura · Admin operations</p>
-            <h1 className="mt-3 text-3xl font-light tracking-[-0.06em] sm:text-5xl">Cancellation queue</h1>
+            <h1 className="mt-3 text-3xl font-light tracking-[-0.06em] sm:text-5xl">Canceled bookings</h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-[#756975]">
-              Review cancellation requests and record the bride refund decision. MUA cancellation debts are tracked separately and recovered through future deposit transfers or direct repayment.
+              All canceled bookings, sorted by the closest event date and time. Check 7-day alternative eligibility, coordinate artist replacement, and handle refund assistance where alternatives are not available.
             </p>
           </div>
           <button onClick={() => void load()} disabled={loading} className="inline-flex items-center justify-center gap-2 self-start rounded-full border border-[#eadfe5] bg-white px-5 py-3 text-sm font-medium text-[#4f4050] transition hover:border-[#c9a9ba] disabled:opacity-50 lg:self-auto">
@@ -246,11 +253,11 @@ export default function CancellationRequestsPage() {
       {!loading && directCancellations.length > 0 && (
         <section className="space-y-4">
           <div>
-            <h2 className="text-xl font-medium text-[#332733]">Direct cancellations</h2>
-            <p className="mt-1 text-sm text-[#887b86]">Bookings cancelled without a repayment request. These are shown separately and do not automatically require an admin refund decision.</p>
+            <h2 className="text-xl font-medium text-[#332733]">Canceled bookings · no open admin request</h2>
+            <p className="mt-1 text-sm text-[#887b86]">These bookings still need recovery review. Events within 7 days may qualify for an alternative artist.</p>
           </div>
           <div className="space-y-3">
-            {directCancellations.map((booking) => {
+            {[...directCancellations].sort((a, b) => `${a.booking_date || "9999-12-31"}T${a.booking_time || "23:59"}`.localeCompare(`${b.booking_date || "9999-12-31"}T${b.booking_time || "23:59"}`)).map((booking) => {
               const bride = brides[booking.bride_id];
               const brideName = `${bride?.first_name || ""} ${bride?.last_name || ""}`.trim() || booking.bride_id;
               return (
@@ -265,7 +272,10 @@ export default function CancellationRequestsPage() {
                       <p className="mt-1 text-sm text-[#756975]">Location: {booking.location || "Not recorded"}</p>
                       <p className="mt-2 text-sm text-[#756975]">Reason: {booking.cancellation_reason || "No reason recorded"}</p>
                       <p className="mt-1 text-xs text-[#988b96]">Cancelled: {booking.cancelled_at ? new Date(booking.cancelled_at).toLocaleString() : "Timestamp not recorded"}</p>
-                      <div className="mt-4"><AlternativeArtistSearch booking={booking} /></div>
+                      <div className="mt-4 flex flex-wrap items-center gap-3">
+                        <EligibilityLabel date={booking.booking_date} />
+                        <a href={`/admin/cancelled-bookings/${booking.id}/alternatives`} className="inline-flex items-center gap-2 rounded-full bg-[#2b202a] px-4 py-2.5 text-xs font-medium text-white"><Sparkles size={14}/>Find alternative artists<ExternalLink size={13}/></a>
+                      </div>
                     </div>
                     <div className="rounded-xl bg-[#fff8fb] px-4 py-3 sm:min-w-[180px] sm:text-right">
                       <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#a08798]">Refund recorded</p>
@@ -280,7 +290,7 @@ export default function CancellationRequestsPage() {
       )}
 
       {loading ? (
-        <div className="rounded-[1.8rem] border border-[#eadfe5] bg-white p-10 text-center text-sm text-[#887b86]">Loading cancellation requests…</div>
+        <div className="rounded-[1.8rem] border border-[#eadfe5] bg-white p-10 text-center text-sm text-[#887b86]">Loading canceled bookings…</div>
       ) : visibleRequests.length === 0 ? (
         <div className="rounded-[1.8rem] border border-dashed border-[#e6d9e2] bg-white p-12 text-center">
           <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-[#fff4f8] text-[#a36f8c]"><CheckCircle2 size={22} /></div>
@@ -332,7 +342,10 @@ export default function CancellationRequestsPage() {
                 </div>
 
                 <div className="space-y-3 p-5 sm:p-6">
-                  {booking && <AlternativeArtistSearch booking={booking} />}
+                  {booking && <div className="flex flex-wrap items-center gap-3">
+                    <EligibilityLabel date={booking.booking_date} />
+                    <a href={`/admin/cancelled-bookings/${booking.id}/alternatives`} className="inline-flex items-center gap-2 rounded-full bg-[#2b202a] px-4 py-2.5 text-xs font-medium text-white"><Sparkles size={14}/>Find alternative artists<ExternalLink size={13}/></a>
+                  </div>}
                   <textarea value={notes[request.id] || ""} onChange={(event) => setNotes((current) => ({ ...current, [request.id]: event.target.value }))} rows={2} placeholder="Internal admin notes (optional)" className="w-full resize-y rounded-xl border border-[#eee4eb] bg-white p-3 text-sm outline-none transition focus:border-[#c9a9ba]" />
                   <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
                     {!request.admin_decision && <>
@@ -360,14 +373,6 @@ function Info({ label, value }: { label: string; value: string }) {
 }
 
 
-type AlternativeCandidate = {
-  id: string;
-  first_name: string | null;
-  last_name: string | null;
-  cities: string[] | null;
-  service_price: number;
-  phone: string | null;
-};
 
 function daysUntilEvent(date: string | null) {
   if (!date) return null;
@@ -377,122 +382,10 @@ function daysUntilEvent(date: string | null) {
   return Math.round((event.getTime() - today.getTime()) / 86400000);
 }
 
-function AlternativeArtistSearch({ booking }: { booking: Booking }) {
-  const [open, setOpen] = useState(false);
-  const [loadingCandidates, setLoadingCandidates] = useState(false);
-  const [candidates, setCandidates] = useState<AlternativeCandidate[]>([]);
-  const [searchError, setSearchError] = useState<string | null>(null);
-  const [searched, setSearched] = useState(false);
-  const days = daysUntilEvent(booking.booking_date);
-  const eligible = days !== null && days >= 0 && days <= 7;
-
-  async function findCandidates() {
-    setOpen(true);
-    if (searched) return;
-    setLoadingCandidates(true);
-    setSearchError(null);
-    try {
-      if (!eligible) throw new Error(days === null ? "The event date is missing. Check the booking before offering alternatives." : days < 0 ? "The event date has already passed. Alternative booking is not available." : "This event is more than 7 days away. Use the refund-assistance process instead.");
-      if (!booking.service_name || !booking.booking_date || !booking.location) {
-        throw new Error("This booking is missing its service name, event date, or location. Complete those details before searching.");
-      }
-
-      const { data: availableRows, error: availabilityError } = await supabase.rpc("get_available_muas_for_date", { p_date: booking.booking_date });
-      if (availabilityError) throw availabilityError;
-      const availableIds = (availableRows || []).map((row: any) => row.mua_id).filter((id: string) => id && id !== booking.mua_id);
-      if (!availableIds.length) {
-        setCandidates([]);
-        setSearched(true);
-        return;
-      }
-
-      const { data: serviceRows, error: servicesError } = await supabase
-        .from("mua_services")
-        .select("mua_id, name, price")
-        .ilike("name", booking.service_name)
-        .lte("price", Number(booking.service_price || 0))
-        .in("mua_id", availableIds);
-      if (servicesError) throw servicesError;
-
-      const matchingMuaIds = [...new Set((serviceRows || []).map((row: any) => row.mua_id))];
-      if (!matchingMuaIds.length) {
-        setCandidates([]);
-        setSearched(true);
-        return;
-      }
-
-      const [{ data: profiles, error: profilesError }, { data: privateRows, error: privateError }] = await Promise.all([
-        supabase.from("mua_profiles").select("id, first_name, last_name, cities").eq("verified", true).eq("status", "active").in("id", matchingMuaIds),
-        supabase.from("mua_private").select("id, phone").in("id", matchingMuaIds),
-      ]);
-      if (profilesError) throw profilesError;
-      if (privateError) throw privateError;
-
-      const bookingLocation = booking.location.toLowerCase();
-      const contacts = new Map((privateRows || []).map((row: any) => [row.id, row.phone]));
-      const results = (profiles || []).flatMap((profile: any) => {
-        const cityMatch = (profile.cities || []).some((city: string) => bookingLocation.includes(city.toLowerCase()));
-        if (!cityMatch) return [];
-        const service = (serviceRows || []).find((row: any) => row.mua_id === profile.id);
-        if (!service) return [];
-        return [{
-          id: profile.id,
-          first_name: profile.first_name,
-          last_name: profile.last_name,
-          cities: profile.cities,
-          service_price: Number(service.price),
-          phone: contacts.get(profile.id) || null,
-        }];
-      }).sort((a: AlternativeCandidate, b: AlternativeCandidate) => a.service_price - b.service_price);
-
-      setCandidates(results);
-      setSearched(true);
-    } catch (err) {
-      setSearchError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setLoadingCandidates(false);
-    }
-  }
-
-  function whatsapp(phone: string | null) {
-    if (!phone) return null;
-    let digits = phone.replace(/\\D/g, "");
-    if (digits.startsWith("0")) digits = "20" + digits.slice(1);
-    if (!digits.startsWith("20")) digits = "20" + digits;
-    const text = encodeURIComponent(`Hello! Beaura assistance here. We have a replacement makeup booking request for ${booking.booking_date} in ${booking.location}. Are you available and able to provide ${booking.service_name} for EGP ${booking.service_price} or less? Please confirm your availability and travel details.`);
-    return `https://wa.me/${digits}?text=${text}`;
-  }
-
-  return (
-    <div className="rounded-2xl border border-[#eadfe5] bg-[#fffafc] p-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="text-sm font-semibold text-[#493747]">Alternative artist</p>
-          <p className="mt-1 text-xs text-[#887b86]">{eligible ? `Eligible · event in ${days} day${days === 1 ? "" : "s"}` : days !== null && days > 7 ? "More than 7 days away · refund assistance instead" : "Check event date before offering an alternative"}</p>
-        </div>
-        <button onClick={() => void findCandidates()} disabled={!eligible || loadingCandidates} className="inline-flex items-center justify-center gap-2 rounded-full bg-[#2b202a] px-4 py-2.5 text-xs font-medium text-white disabled:cursor-not-allowed disabled:opacity-40">
-          <Sparkles size={14} /> {loadingCandidates ? "Finding artists…" : "Find alternative artists"}
-        </button>
-      </div>
-      {open && (
-        <div className="mt-4 border-t border-[#eee4eb] pt-4">
-          {searchError && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">{searchError}</p>}
-          {!searchError && loadingCandidates && <p className="text-sm text-[#756975]">Checking service, price, location and date availability…</p>}
-          {!searchError && !loadingCandidates && searched && candidates.length === 0 && <p className="text-sm text-[#756975]">No artists matched all current checks: same service, price no higher than the original, matching city, and date availability. Assistance can widen the search to approved nearby areas and contact artists manually.</p>}
-          {!loadingCandidates && candidates.length > 0 && (
-            <div className="space-y-3">
-              <p className="text-xs text-[#756975]">Suggested matches only. Assistance must contact each artist to confirm availability and travel details. The bride chooses; no replacement is booked automatically.</p>
-              {candidates.map((candidate) => {
-                const url = whatsapp(candidate.phone);
-                return <div key={candidate.id} className="flex flex-col gap-3 rounded-xl border border-[#eee4eb] bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div><p className="text-sm font-semibold text-[#332733]">{candidate.first_name || ""} {candidate.last_name || ""}</p><p className="mt-1 text-xs text-[#887b86]">EGP {candidate.service_price.toLocaleString("en-EG")} · {(candidate.cities || []).join(", ")}</p></div>
-                  {url ? <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-full border border-[#eadfe5] px-4 py-2 text-xs font-medium text-[#5f5260]">Contact on WhatsApp <ExternalLink size={13}/></a> : <span className="text-xs text-[#887b86]">No phone number available</span>}
-                </div>;
-              })}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
+function EligibilityLabel({ date }: { date: string | null }) {
+  const days = daysUntilEvent(date);
+  if (days !== null && days >= 0 && days <= 7) return <span className="rounded-full bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">Alternative eligible · {days} day{days === 1 ? "" : "s"} to event</span>;
+  if (days !== null && days > 7) return <span className="rounded-full bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">Not eligible · refund assistance</span>;
+  if (days !== null && days < 0) return <span className="rounded-full bg-[#f6f3f6] px-3 py-2 text-xs font-semibold text-[#6e626d]">Event date passed</span>;
+  return <span className="rounded-full bg-[#f6f3f6] px-3 py-2 text-xs font-semibold text-[#6e626d]">Check event date</span>;
 }

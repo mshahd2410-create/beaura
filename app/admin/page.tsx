@@ -319,7 +319,8 @@ export default function AdminDashboardPage() {
                       </p>
                     </div>
 
-                    <div className="grid h-12 w-12 place-items-center rounded-2xl bg-[#f7efff] text-purple-700 transition group-hover:bg-[#171018] group-hover:text-white">
+                    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#eadfe5] bg-gradient-to-r from-[#fff7fb] to-white p-5"><div><p className="text-sm font-semibold text-[#332733]">Business performance</p><p className="mt-1 text-xs text-[#887b86]">Track the health of Beaura across operations and revenue.</p></div><a href="/admin/kpis" className="inline-flex items-center gap-2 rounded-full bg-[#2b202a] px-5 py-3 text-sm font-medium text-white"><Gauge size={16}/>Open KPI matrix</a></div>
+      <div className="grid h-12 w-12 place-items-center rounded-2xl bg-[#f7efff] text-purple-700 transition group-hover:bg-[#171018] group-hover:text-white">
                       <Icon size={21} />
                     </div>
                   </div>

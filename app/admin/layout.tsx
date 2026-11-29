@@ -8,7 +8,7 @@ import {
   LayoutDashboard, Users, UserCheck, CalendarCheck, MessageSquare,
   Clock3, BarChart3, Settings, Menu, X, Wallet, LogOut, Tag,
   CreditCard, ReceiptText, Activity, History, ShieldAlert,
-  Banknote, ClipboardList, Sparkles, ChevronRight
+  Banknote, ClipboardList, Sparkles, ChevronRight, Gauge
 } from "lucide-react";
 
 const NAV_GROUPS = [
@@ -17,7 +17,8 @@ const NAV_GROUPS = [
     items: [
       { href: "/admin", label: "Overview", icon: LayoutDashboard },
       { href: "/admin/bookings", label: "Bookings", icon: CalendarCheck },
-      { href: "/admin/cancellation-requests", label: "Booking Recovery", icon: ClipboardList },
+      { href: "/admin/cancellation-requests", label: "Canceled bookings", icon: ClipboardList, badge: "cancellations" },
+      { href: "/admin/kpis", label: "KPI matrix", icon: Gauge },
     ],
   },
   {
@@ -25,27 +26,27 @@ const NAV_GROUPS = [
     items: [
       { href: "/admin/brides", label: "Customers", icon: Users },
       { href: "/admin/muas", label: "Makeup artists", icon: UserCheck },
-      { href: "/admin/approvals", label: "Artist approvals", icon: Clock3 },
-      { href: "/admin/artist-monitoring", label: "Artist monitoring", icon: Activity },
-      { href: "/admin/risk-management", label: "Customer & artist risk", icon: ShieldAlert },
+      { href: "/admin/approvals", label: "Artist approvals", icon: Clock3, badge: "approvals" },
+      { href: "/admin/artist-monitoring", label: "Artist monitoring", icon: Activity, badge: "monitoring" },
+      { href: "/admin/risk-management", label: "Customer & artist risk", icon: ShieldAlert, badge: "risk" },
     ],
   },
   {
     label: "Money",
     items: [
-      { href: "/admin/pending-deposits", label: "Deposits & transfers", icon: Banknote },
-      { href: "/admin/mua-debts", label: "MUA debts", icon: Wallet },
+      { href: "/admin/pending-deposits", label: "Deposits & transfers", icon: Banknote, badge: "deposits" },
+      { href: "/admin/mua-debts", label: "MUA debts", icon: Wallet, badge: "debts" },
       { href: "/admin/finance", label: "Finance overview", icon: ReceiptText },
-      { href: "/admin/payment-proofs", label: "Payment proofs", icon: CreditCard },
-      { href: "/admin/wallets", label: "Wallet balances", icon: Wallet },
+      { href: "/admin/payment-proofs", label: "Payment proofs", icon: CreditCard, badge: "proofs" },
+      { href: "/admin/wallets", label: "Wallet balances", icon: Wallet, badge: "wallets" },
     ],
   },
   {
     label: "Growth & support",
     items: [
       { href: "/admin/promotions", label: "Marketing & promotions", icon: Tag },
-      { href: "/admin/support", label: "Support inbox", icon: MessageSquare },
-      { href: "/admin/reports", label: "Reports & disputes", icon: BarChart3 },
+      { href: "/admin/support", label: "Support inbox", icon: MessageSquare, badge: "support" },
+      { href: "/admin/reports", label: "Reports & disputes", icon: BarChart3, badge: "reports" },
     ],
   },
   {
@@ -61,20 +62,57 @@ const NAV_GROUPS = [
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [badges, setBadges] = useState<Record<string, number>>({});
   const router = useRouter();
 
   useEffect(() => { setOpen(false); }, [pathname]);
+
+  useEffect(() => {
+    let active = true;
+    const loadBadges = async () => {
+      const count = async (table: string, apply?: (query: any) => any) => {
+        let query = supabase.from(table).select("*", { count: "exact", head: true });
+        if (apply) query = apply(query);
+        const result = await query;
+        return result.error ? 0 : result.count || 0;
+      };
+      const [cancellations, approvals, monitoring, risk, deposits, debts, proofs, wallets, support, reports] = await Promise.all([
+        count("bookings", q => q.like("status", "cancelled%")),
+        count("mua_profiles", q => q.eq("verified", false).eq("status", "active")),
+        count("mua_profiles", q => q.eq("status", "suspended")),
+        count("reports", q => q.neq("status", "resolved")),
+        count("booking_deposit_transfers", q => q.eq("status", "pending")),
+        count("mua_debts", q => q.gt("remaining_amount", 0)),
+        count("bookings", q => q.eq("payment_proof_status", "pending_review")),
+        count("wallet_cash_requests", q => q.eq("status", "pending")),
+        count("support_tickets", q => q.eq("status", "open")),
+        count("reports", q => q.neq("status", "resolved")),
+      ]);
+      if (active) setBadges({ cancellations, approvals, monitoring, risk, deposits, debts, proofs, wallets, support, reports });
+    };
+    void loadBadges();
+    const channel = supabase.channel("admin-navigation-counters")
+      .on("postgres_changes", { event: "*", schema: "public", table: "bookings" }, () => void loadBadges())
+      .on("postgres_changes", { event: "*", schema: "public", table: "booking_deposit_transfers" }, () => void loadBadges())
+      .on("postgres_changes", { event: "*", schema: "public", table: "mua_profiles" }, () => void loadBadges())
+      .on("postgres_changes", { event: "*", schema: "public", table: "mua_debts" }, () => void loadBadges())
+      .on("postgres_changes", { event: "*", schema: "public", table: "wallet_cash_requests" }, () => void loadBadges())
+      .on("postgres_changes", { event: "*", schema: "public", table: "support_tickets" }, () => void loadBadges())
+      .on("postgres_changes", { event: "*", schema: "public", table: "reports" }, () => void loadBadges())
+      .subscribe();
+    return () => { active = false; void supabase.removeChannel(channel); };
+  }, []);
 
   return (
     <div className="min-h-screen bg-[#faf8fb] text-[#211823]">
       {open && <button onClick={() => setOpen(false)} className="fixed inset-0 z-40 bg-[#211823]/35 backdrop-blur-sm lg:hidden" aria-label="Close menu" />}
       <aside className={`fixed inset-y-0 left-0 z-50 flex w-[86%] max-w-[320px] flex-col border-r border-[#eee5ec] bg-white shadow-2xl transition-transform duration-300 lg:hidden ${open ? "translate-x-0" : "-translate-x-full"}`}>
-        <SidebarContent pathname={pathname} mobile onClose={() => setOpen(false)} onLogout={async () => { await supabase.auth.signOut(); router.replace("/login"); }} />
+        <SidebarContent pathname={pathname} badges={badges} mobile onClose={() => setOpen(false)} onLogout={async () => { await supabase.auth.signOut(); router.replace("/login"); }} />
       </aside>
 
       <div className="flex min-h-screen">
         <aside className="sticky top-0 hidden h-screen w-[276px] shrink-0 border-r border-[#eee5ec] bg-white lg:flex lg:flex-col">
-          <SidebarContent pathname={pathname} onLogout={async () => { await supabase.auth.signOut(); router.replace("/login"); }} />
+          <SidebarContent pathname={pathname} badges={badges} onLogout={async () => { await supabase.auth.signOut(); router.replace("/login"); }} />
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 border-b border-[#eee5ec] bg-white/90 backdrop-blur-xl">
@@ -107,7 +145,7 @@ function currentSection(pathname: string) {
 }
 
 function SidebarContent({ pathname, onClose, mobile = false, onLogout }: {
-  pathname: string; onClose?: () => void; mobile?: boolean; onLogout: () => void;
+  pathname: string; badges: Record<string, number>; onClose?: () => void; mobile?: boolean; onLogout: () => void;
 }) {
   return (
     <>
@@ -134,6 +172,7 @@ function SidebarContent({ pathname, onClose, mobile = false, onLogout }: {
                   <Link key={item.href} href={item.href} className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] transition ${active ? "bg-[#f7edf2] font-semibold text-[#8f5575]" : "text-[#716572] hover:bg-[#faf7f9] hover:text-[#332733]"}`}>
                     <Icon size={16} className={active ? "text-[#a16c8a]" : "text-[#a99ba7]"} />
                     <span className="flex-1">{item.label}</span>
+                    {item.badge && badges[item.badge] > 0 && <span className="min-w-5 rounded-full bg-[#f5e5ed] px-1.5 py-0.5 text-center text-[10px] font-semibold tabular-nums text-[#945d7c]">{badges[item.badge] > 99 ? "99+" : badges[item.badge]}</span>}
                     {active && <ChevronRight size={14} />}
                   </Link>
                 );
