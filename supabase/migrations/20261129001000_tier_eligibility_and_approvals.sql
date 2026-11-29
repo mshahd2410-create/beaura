@@ -253,7 +253,8 @@ begin
         where q.mua_id=p_mua_id and q.request_type=v_request_type and q.status='pending') then
         update public.mua_tier_change_requests
         set from_tier=v_current,to_tier=v_recommended,metrics_snapshot=v_metrics,updated_at=now()
-        where mua_id=p_mua_id and request_type=v_request_type and status='pending';
+        where mua_id=p_mua_id and request_type=v_request_type and status='pending'
+          and (to_tier is distinct from v_recommended or metrics_snapshot is distinct from v_metrics);
       else
         insert into public.mua_tier_change_requests
           (mua_id,request_type,from_tier,to_tier,metrics_snapshot,request_reason)
@@ -329,7 +330,8 @@ begin
           where q.mua_id=p_mua_id and q.request_type='downgrade' and q.status='pending') then
           update public.mua_tier_change_requests
           set from_tier=v_current,to_tier=v_recommended,metrics_snapshot=v_metrics,updated_at=now()
-          where mua_id=p_mua_id and request_type='downgrade' and status='pending';
+          where mua_id=p_mua_id and request_type='downgrade' and status='pending'
+            and (to_tier is distinct from v_recommended or metrics_snapshot is distinct from v_metrics);
         else
           insert into public.mua_tier_change_requests
             (mua_id,request_type,from_tier,to_tier,metrics_snapshot,request_reason)
