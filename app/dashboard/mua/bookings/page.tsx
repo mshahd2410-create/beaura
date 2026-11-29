@@ -87,8 +87,6 @@ type ModalType = "complete" | "issue" | null;
 
 const STATUSES = ["all", "pending", "confirmed", "completed", "cancelled", "disputed"];
 
-const MAX_PHOTO_SIZE_MB = 8;
-
 export default function BookingsPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -99,7 +97,6 @@ export default function BookingsPage() {
 
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [modalType, setModalType] = useState<ModalType>(null);
-  const [photo, setPhoto] = useState<File | null>(null);
   const [issueReason, setIssueReason] = useState("");
   const [modalError, setModalError] = useState<string | null>(null);
 
@@ -347,45 +344,6 @@ export default function BookingsPage() {
     }
   }
 
-  function createSafePhotoPath(bookingId: string, file: File) {
-    const safeFileName = file.name
-      .trim()
-      .replace(/\s+/g, "_")
-      .replace(/[^a-zA-Z0-9._-]/g, "");
-
-    const randomId =
-      typeof globalThis !== "undefined" &&
-      globalThis.crypto &&
-      "randomUUID" in globalThis.crypto
-        ? globalThis.crypto.randomUUID()
-        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-
-    return `${bookingId}/${randomId}-${safeFileName || "completion-photo.jpg"}`;
-  }
-
-  async function uploadCompletionPhoto(bookingId: string, file: File) {
-    const path = createSafePhotoPath(bookingId, file);
-
-    const { error } = await supabase.storage
-      .from("booking-completion")
-      .upload(path, file, {
-        cacheControl: "3600",
-        upsert: false,
-        contentType: file.type || "image/jpeg",
-      });
-
-    if (error) {
-      console.error("PHOTO UPLOAD ERROR:", error);
-      throw new Error(error.message || "Could not upload completion photo.");
-    }
-
-    const { data } = supabase.storage
-      .from("booking-completion")
-      .getPublicUrl(path);
-
-    return data.publicUrl;
-  }
-
   async function completeBooking() {
     if (!selectedBooking) return;
 
@@ -394,30 +352,27 @@ export default function BookingsPage() {
     setModalError(null);
 
     try {
-      if (!photo) {
-        setModalError("Please upload a completion photo before confirming.");
-        return;
-      }
-
-      if (!photo.type.startsWith("image/")) {
-        setModalError("Please upload an image file only.");
-        return;
-      }
-
-      if (photo.size > MAX_PHOTO_SIZE_MB * 1024 * 1024) {
-        setModalError(`Photo must be smaller than ${MAX_PHOTO_SIZE_MB}MB.`);
-        return;
-      }
-
-      const photoUrl = await uploadCompletionPhoto(selectedBooking.id, photo);
-
       const { error } = await supabase.rpc("complete_booking_and_credit_mua", {
         p_booking_id: selectedBooking.id,
-        p_completion_photo_url: photoUrl,
+        p_completion_photo_url: null,
       });
 
       if (error) {
         throw new Error(error.message);
+      }
+
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const notice = await createNotification({
+          userId: selectedBooking.bride_id,
+          actorId: user.id,
+          bookingId: selectedBooking.id,
+          type: "completion_pending",
+          title: "Makeup artist confirmed appointment completion",
+          message: "Your makeup artist confirmed that the appointment is complete. You can confirm your side and leave a review from your bookings.",
+          href: "/bride/bookings",
+        });
+        if (!notice.success) setPageError("Completion was saved, but the bride notification could not be sent.");
       }
 
       closeModal();
@@ -465,7 +420,6 @@ export default function BookingsPage() {
   function openModal(type: "complete" | "issue", booking: Booking) {
     setSelectedBooking(booking);
     setModalType(type);
-    setPhoto(null);
     setIssueReason("");
     setModalError(null);
     setPageError(null);
@@ -474,7 +428,6 @@ export default function BookingsPage() {
   function closeModal() {
     setSelectedBooking(null);
     setModalType(null);
-    setPhoto(null);
     setIssueReason("");
     setModalError(null);
   }
@@ -676,15 +629,15 @@ export default function BookingsPage() {
 
                     {b.completed_by_mua && !b.completed_by_bride && (
                       <p className="mt-4 rounded-2xl border border-amber-100 bg-amber-50 p-4 text-sm text-amber-700">
-                        You confirmed completion. Waiting for the bride to
-                        confirm before payout is released.
+                        You confirmed completion. The bride can still confirm
+                        her side and leave a review from her bookings.
                       </p>
                     )}
 
                     {b.completed_by_bride && !b.completed_by_mua && (
                       <p className="mt-4 rounded-2xl border border-purple-100 bg-purple-50 p-4 text-sm text-purple-700">
-                        The bride confirmed completion. Confirm completion to
-                        release your payout.
+                        The bride confirmed completion. You can confirm your
+                        side independently; this does not change payment.
                       </p>
                     )}
 
@@ -832,9 +785,20 @@ export default function BookingsPage() {
                     )}
 
                     {status === "completed" && (
-                      <span className="rounded-full border border-green-200 bg-green-50 px-5 py-3 text-sm font-medium text-green-700">
-                        Completed
-                      </span>
+                      <>
+                        <span className="rounded-full border border-green-200 bg-green-50 px-5 py-3 text-sm font-medium text-green-700">
+                          Completed
+                        </span>
+                        {!b.completed_by_mua && (
+                          <button
+                            onClick={() => openModal("complete", b)}
+                            disabled={updatingId === b.id}
+                            className="rounded-full border border-[#eadff5] px-5 py-3 text-sm font-medium text-purple-700 transition hover:bg-[#f7efff] disabled:opacity-60"
+                          >
+                            Confirm your side
+                          </button>
+                        )}
+                      </>
                     )}
 
                     {status === "disputed" && (
@@ -856,8 +820,6 @@ export default function BookingsPage() {
           saving={updatingId === selectedBooking.id}
           issueReason={issueReason}
           setIssueReason={setIssueReason}
-          photo={photo}
-          setPhoto={setPhoto}
           modalError={modalError}
           onClose={closeModal}
           onComplete={completeBooking}
@@ -884,8 +846,6 @@ type ActionModalProps = {
   saving: boolean;
   issueReason: string;
   setIssueReason: (value: string) => void;
-  photo: File | null;
-  setPhoto: (file: File | null) => void;
   modalError: string | null;
   onClose: () => void;
   onComplete: () => void;
@@ -897,18 +857,11 @@ function ActionModal({
   saving,
   issueReason,
   setIssueReason,
-  photo,
-  setPhoto,
   modalError,
   onClose,
   onComplete,
   onReport,
 }: ActionModalProps) {
-  function handlePhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0] || null;
-    setPhoto(file);
-  }
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm">
       <div className="w-full max-w-md rounded-[2rem] border border-[#eadff5] bg-white p-7 shadow-2xl">
@@ -931,29 +884,14 @@ function ActionModal({
         {type === "complete" ? (
           <div className="mt-6 space-y-4">
             <p className="text-sm leading-6 text-[#6f6077]">
-              Upload a completion photo, then confirm the booking. Beaura will
-              wait for the bride’s confirmation too before releasing payout.
+              Confirm when the appointment is finished. The booking will be
+              marked completed immediately. The bride can confirm independently
+              from her bookings.
             </p>
-
-            <label className="block">
-              <span className="mb-2 block text-sm font-medium text-[#171018]">
-                Completion photo required
-              </span>
-
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handlePhotoChange}
-                disabled={saving}
-                className="w-full rounded-2xl border border-[#eadff5] bg-[#fffafc] p-3 text-sm disabled:opacity-60"
-              />
-            </label>
-
-            {photo && (
-              <p className="rounded-2xl border border-green-100 bg-green-50 p-3 text-sm text-green-700">
-                Selected: {photo.name}
-              </p>
-            )}
+            <div className="rounded-2xl border border-purple-100 bg-purple-50 p-4 text-sm text-purple-700">
+              No photo or other proof is required. This confirmation does not
+              change the booking payment schedule.
+            </div>
           </div>
         ) : (
           <textarea
