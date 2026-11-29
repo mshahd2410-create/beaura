@@ -272,11 +272,18 @@ begin
         and rejected.status='rejected' and rejected.to_tier is not distinct from v_recommended
         and rejected.metrics_snapshot=v_metrics
     ) then
-      insert into public.mua_tier_change_requests
-        (mua_id,request_type,from_tier,to_tier,metrics_snapshot,request_reason)
-      values (p_mua_id,v_request_type,v_current,v_recommended,v_metrics,'System eligibility recommendation')
-      on conflict (mua_id,request_type) where status='pending' do nothing;
-      get diagnostics v_rows = row_count;
+      if exists (select 1 from public.mua_tier_change_requests q
+        where q.mua_id=p_mua_id and q.request_type=v_request_type and q.status='pending') then
+        update public.mua_tier_change_requests
+        set from_tier=v_current,to_tier=v_recommended,metrics_snapshot=v_metrics,updated_at=now()
+        where mua_id=p_mua_id and request_type=v_request_type and status='pending';
+      else
+        insert into public.mua_tier_change_requests
+          (mua_id,request_type,from_tier,to_tier,metrics_snapshot,request_reason)
+        values (p_mua_id,v_request_type,v_current,v_recommended,v_metrics,'System eligibility recommendation')
+        on conflict (mua_id,request_type) where status='pending' do nothing;
+        get diagnostics v_rows = row_count;
+      end if;
       if v_rows > 0 then
         insert into public.notifications(user_id,actor_id,booking_id,type,title,message,href,is_read)
         values (p_mua_id,p_mua_id,null,'admin_update','Beaura tier update',
@@ -337,11 +344,18 @@ begin
           and rejected.status='rejected' and rejected.to_tier is not distinct from v_recommended
           and rejected.metrics_snapshot=v_metrics
       ) then
-        insert into public.mua_tier_change_requests
-          (mua_id,request_type,from_tier,to_tier,metrics_snapshot,request_reason)
-        values (p_mua_id,'downgrade',v_current,v_recommended,v_metrics,'30-day grace period elapsed or verification revoked')
-        on conflict (mua_id,request_type) where status='pending' do nothing;
-        get diagnostics v_rows = row_count;
+        if exists (select 1 from public.mua_tier_change_requests q
+          where q.mua_id=p_mua_id and q.request_type='downgrade' and q.status='pending') then
+          update public.mua_tier_change_requests
+          set from_tier=v_current,to_tier=v_recommended,metrics_snapshot=v_metrics,updated_at=now()
+          where mua_id=p_mua_id and request_type='downgrade' and status='pending';
+        else
+          insert into public.mua_tier_change_requests
+            (mua_id,request_type,from_tier,to_tier,metrics_snapshot,request_reason)
+          values (p_mua_id,'downgrade',v_current,v_recommended,v_metrics,'30-day grace period elapsed or verification revoked')
+          on conflict (mua_id,request_type) where status='pending' do nothing;
+          get diagnostics v_rows = row_count;
+        end if;
         if v_rows > 0 then
           insert into public.notifications(user_id,actor_id,booking_id,type,title,message,href,is_read)
           values (p_mua_id,p_mua_id,null,'admin_update','Beaura tier review required',
