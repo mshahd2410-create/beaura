@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Bell, Heart, Menu, Wallet, X } from "lucide-react";
+import { Bell, CalendarDays, Heart, Menu, Sparkles, Wallet, X } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 
 const NAV_ITEMS = [
   ["Discover", "/bride/home"],
   ["Favorites", "/bride/favorites"],
   ["Bookings", "/bride/bookings"],
+  ["Calendar", "/bride/calendar"],
+  ["Moments", "/bride/moments"],
   ["Messages", "/bride/messages"],
   ["Wallet", "/bride/wallet"],
   ["Account", "/bride/account"],
