@@ -197,3 +197,13 @@ body {
     min-width: 0;
   }
 }
+
+/* Keep the Tawk support launcher clear of chat composers on small screens. */
+@media (max-width: 767px) {
+  iframe[title="chat widget"],
+  iframe[title="Tawk.to"],
+  #tawkchat-minified-container,
+  #tawkchat-container {
+    bottom: 88px !important;
+  }
+}
