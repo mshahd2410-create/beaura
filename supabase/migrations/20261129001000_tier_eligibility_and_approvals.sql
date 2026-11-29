@@ -295,7 +295,10 @@ begin
         ) returning * into v_active_grace;
         insert into public.notifications(user_id,actor_id,booking_id,type,title,message,href,is_read)
         values (p_mua_id,p_mua_id,null,'admin_update','Beaura tier recovery period',
-          'Your current tier is under review. You have 30 days to recover the requirements before an admin reviews the tier. Please check your Beaura dashboard.',
+          case when coalesce((v_metrics->>'verified')::boolean,false)=false
+            then 'Your Beaura verification is no longer active. Your tier has been sent for immediate admin review.'
+            else 'Your current tier is under review. You have 30 days to recover the requirements before an admin reviews the tier. Please check your Beaura dashboard.'
+          end,
           '/dashboard/mua',false);
       end if;
     else
