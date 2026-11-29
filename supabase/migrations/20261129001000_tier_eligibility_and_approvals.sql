@@ -150,22 +150,16 @@ begin
 
   select count(*)::integer into v_confirmed
   from public.bookings b
-  where b.mua_id = p_mua_id
-    and coalesce(b.booking_date::timestamp, b.created_at) >= now() - interval '12 months'
+  where b.mua_id=p_mua_id
+    and coalesce(b.booking_date::timestamp,b.created_at)>=now()-interval '12 months'
     and (
       lower(coalesce(b.status,'')) in ('confirmed','completed')
       or (
         lower(coalesce(b.status,'')) like 'cancelled%'
         and exists (
-          select 1
-          from public.booking_cancellation_requests cr
-          join public.admin_audit_logs al
-            on al.table_name = 'bookings'
-           and al.record_id = b.id::text
-           and al.changed_fields #>> '{status,before}' in ('confirmed','completed')
-          where cr.booking_id = b.id
-            and cr.requested_by_role = 'mua'
-            and cr.requested_at >= now() - interval '12 months'
+          select 1 from public.admin_audit_logs al
+          where al.table_name='bookings' and al.record_id=b.id::text
+            and al.changed_fields #>> '{status,before}' in ('confirmed','completed')
         )
       )
     );
@@ -343,13 +337,18 @@ begin
   if not found then raise exception 'Makeup artist not found.'; end if;
   select phone into v_phone from public.mua_private where id=p_mua_id;
 
+  -- Match the weighted profile-completion score already used on the MUA dashboard.
   v_profile_completion :=
-    ((case when nullif(btrim(coalesce(v_phone,'')),'') is not null then 1 else 0 end
-     + case when nullif(btrim(coalesce(v_profile.instagram,'')),'') is not null then 1 else 0 end
-     + case when nullif(btrim(coalesce(v_profile.bio,'')),'') is not null then 1 else 0 end
-     + case when nullif(btrim(coalesce(v_profile.experience,'')),'') is not null then 1 else 0 end
-     + case when v_profile.experience_years is not null then 1 else 0 end
-     + case when coalesce(cardinality(v_profile.cities),0)>0 then 1 else 0 end) * 100 / 6);
+    (case when v_profile.first_name is not null and v_profile.last_name is not null
+                and nullif(btrim(coalesce(v_profile.bio,'')),'') is not null
+                and nullif(btrim(coalesce(v_profile.instagram,'')),'') is not null then 20 else 0 end)
+    + (case when nullif(btrim(coalesce(v_profile.experience,'')),'') is not null
+                and v_profile.experience_years is not null then 10 else 0 end)
+    + (case when coalesce(cardinality(v_profile.cities),0)>0 then 10 else 0 end)
+    + (case when exists(select 1 from public.mua_services s where s.mua_id=p_mua_id and coalesce(s.price,0)>0 and coalesce(s.duration_minutes,0)>0) then 25 else 0 end)
+    + (case when (select count(*) from public.mua_portfolio p where p.mua_id=p_mua_id)>=5 then 20 else 0 end)
+    + (case when exists(select 1 from public.mua_service_locations l where l.mua_id=p_mua_id and l.is_accepted=true) then 10 else 0 end)
+    + (case when nullif(btrim(coalesce(v_phone,'')),'') is not null then 5 else 0 end);
 
   select count(*)::integer into v_completed
   from public.bookings b
