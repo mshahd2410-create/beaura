@@ -193,6 +193,9 @@ begin
   select * into v_profile from public.mua_profiles where id = p_mua_id;
   if not found then return jsonb_build_object('skipped', true); end if;
 
+  -- Serialize concurrent dashboard/admin evaluations for the same artist.
+  perform pg_advisory_xact_lock(hashtextextended(p_mua_id::text, 0));
+
   -- Internal calls run under the function owner. Compute the same metrics without
   -- exposing a service-role bypass to client callers.
   v_metrics := public.compute_mua_tier_metrics_internal(p_mua_id);
