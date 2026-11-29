@@ -57,6 +57,7 @@ declare
   v_recipient uuid;
   v_new_start timestamptz;
   v_new_end timestamptz;
+  v_original_start timestamptz;
   v_duration integer;
   v_request_id uuid;
   v_conflict record;
@@ -83,8 +84,9 @@ begin
   if v_booking.booking_date is null or nullif(v_booking.booking_time::text, '') is null then
     raise exception 'This booking does not have a confirmed appointment date and time.';
   end if;
-  if coalesce(v_booking.start_time,
-      (v_booking.booking_date::date + v_booking.booking_time::time) at time zone 'Africa/Cairo') <= now() then
+  v_original_start := coalesce(v_booking.start_time,
+    (v_booking.booking_date::date + v_booking.booking_time::time) at time zone 'Africa/Cairo');
+  if v_original_start <= now() then
     raise exception 'Only upcoming appointments can be rescheduled.';
   end if;
 
@@ -93,6 +95,9 @@ begin
 
   v_new_start := (p_proposed_booking_date + p_proposed_booking_time) at time zone 'Africa/Cairo';
   if v_new_start <= now() then raise exception 'Choose a future date and time.'; end if;
+  if v_new_start = v_original_start then
+    raise exception 'Choose a date or time that is different from the current appointment.';
+  end if;
 
   v_duration := greatest(coalesce(
     nullif(to_jsonb(v_booking)->>'service_duration_minutes', '')::integer,
@@ -187,7 +192,7 @@ begin
     v_duration := greatest(coalesce(
       nullif(to_jsonb(v_booking)->>'service_duration_minutes', '')::integer,
       (select s.duration_minutes from public.mua_services s where s.id = v_booking.service_id),
-      60
+      120
     ), 15);
     v_new_end := v_new_start + make_interval(mins => v_duration);
 
