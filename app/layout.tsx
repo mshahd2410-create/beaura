@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import PageTransition from "@/components/PageTransition";
 import TawkChat from "@/components/support/TawkChat";
 import "./globals.css";
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <PageTransition>{children}</PageTransition>
         <TawkChat />
+        <Analytics />
       </body>
     </html>
   );
