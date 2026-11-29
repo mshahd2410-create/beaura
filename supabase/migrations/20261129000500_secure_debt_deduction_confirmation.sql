@@ -160,7 +160,7 @@ BEGIN
   SET status = CASE WHEN v_net > 0 THEN 'transferred' ELSE 'settled_by_debt' END,
       transfer_reference = CASE WHEN v_net > 0 THEN btrim(p_transfer_reference) ELSE NULL END,
       admin_user_id = v_admin,
-      admin_notes = concat_ws(E'\\n', NULLIF(admin_notes, ''), NULLIF(btrim(p_admin_notes), '')),
+      admin_notes = concat_ws(E'\n', NULLIF(admin_notes, ''), NULLIF(btrim(p_admin_notes), '')),
       transferred_at = now(),
       debt_deduction_amount = v_deduction,
       net_transfer_amount = v_net,
