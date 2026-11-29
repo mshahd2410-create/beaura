@@ -274,6 +274,10 @@ begin
       values (p_mua_id,v_request_type,v_current,v_recommended,v_metrics,'System eligibility recommendation')
       on conflict (mua_id,request_type) where status='pending'
       do update set to_tier=excluded.to_tier,metrics_snapshot=excluded.metrics_snapshot,updated_at=now();
+      insert into public.notifications(user_id,actor_id,booking_id,type,title,message,href,is_read)
+      values (p_mua_id,null,null,'admin_update','Beaura tier update',
+        'You meet the requirements for ' || initcap(v_recommended) || '. Your tier is pending Beaura admin approval.',
+        '/dashboard/mua',false);
     end if;
   else
     update public.mua_tier_change_requests
@@ -303,6 +307,10 @@ begin
           case when coalesce((v_metrics->>'verified')::boolean,false)=false then now() else now()+interval '30 days' end,
           case when coalesce((v_metrics->>'verified')::boolean,false)=false then 'review_due' else 'grace_period' end
         ) returning * into v_active_grace;
+        insert into public.notifications(user_id,actor_id,booking_id,type,title,message,href,is_read)
+        values (p_mua_id,null,null,'admin_update','Beaura tier recovery period',
+          'Your current tier is under review. You have 30 days to recover the requirements before an admin reviews the tier. Please check your Beaura dashboard.',
+          '/dashboard/mua',false);
       end if;
     else
       update public.mua_tier_downgrade_grace
@@ -329,6 +337,10 @@ begin
         values (p_mua_id,'downgrade',v_current,v_recommended,v_metrics,'30-day grace period elapsed or verification revoked')
         on conflict (mua_id,request_type) where status='pending'
         do update set to_tier=excluded.to_tier,metrics_snapshot=excluded.metrics_snapshot,updated_at=now();
+        insert into public.notifications(user_id,actor_id,booking_id,type,title,message,href,is_read)
+        values (p_mua_id,null,null,'admin_update','Beaura tier review required',
+          'Your recovery period has ended. Beaura will review your tier. Your current tier remains active until an admin decision is made.',
+          '/dashboard/mua',false);
       end if;
     end if;
   else
