@@ -263,11 +263,18 @@ begin
       and request_type in ('assignment','upgrade') and to_tier is distinct from v_recommended;
 
     v_request_type := case when v_current is null then 'assignment' else 'upgrade' end;
-    insert into public.mua_tier_change_requests
-      (mua_id,request_type,from_tier,to_tier,metrics_snapshot,request_reason)
-    values (p_mua_id,v_request_type,v_current,v_recommended,v_metrics,'System eligibility recommendation')
-    on conflict (mua_id,request_type) where status='pending'
-    do update set to_tier=excluded.to_tier,metrics_snapshot=excluded.metrics_snapshot,updated_at=now();
+    if not exists (
+      select 1 from public.mua_tier_change_requests rejected
+      where rejected.mua_id=p_mua_id and rejected.request_type=v_request_type
+        and rejected.status='rejected' and rejected.to_tier is not distinct from v_recommended
+        and rejected.metrics_snapshot=v_metrics
+    ) then
+      insert into public.mua_tier_change_requests
+        (mua_id,request_type,from_tier,to_tier,metrics_snapshot,request_reason)
+      values (p_mua_id,v_request_type,v_current,v_recommended,v_metrics,'System eligibility recommendation')
+      on conflict (mua_id,request_type) where status='pending'
+      do update set to_tier=excluded.to_tier,metrics_snapshot=excluded.metrics_snapshot,updated_at=now();
+    end if;
   else
     update public.mua_tier_change_requests
       set status='withdrawn', updated_at=now(),
@@ -283,13 +290,20 @@ begin
     order by created_at desc limit 1 for update;
 
     if not found then
-      insert into public.mua_tier_downgrade_grace
-        (mua_id,current_tier,recommended_tier,metrics_snapshot,grace_started_at,grace_ends_at,status)
-      values (
-        p_mua_id,v_current,v_recommended,v_metrics,now(),
-        case when coalesce((v_metrics->>'verified')::boolean,false)=false then now() else now()+interval '30 days' end,
-        case when coalesce((v_metrics->>'verified')::boolean,false)=false then 'review_due' else 'grace_period' end
-      ) returning * into v_active_grace;
+      select * into v_active_grace
+      from public.mua_tier_downgrade_grace
+      where mua_id=p_mua_id and status='rejected'
+        and metrics_snapshot=v_metrics
+      order by created_at desc limit 1;
+      if not found then
+        insert into public.mua_tier_downgrade_grace
+          (mua_id,current_tier,recommended_tier,metrics_snapshot,grace_started_at,grace_ends_at,status)
+        values (
+          p_mua_id,v_current,v_recommended,v_metrics,now(),
+          case when coalesce((v_metrics->>'verified')::boolean,false)=false then now() else now()+interval '30 days' end,
+          case when coalesce((v_metrics->>'verified')::boolean,false)=false then 'review_due' else 'grace_period' end
+        ) returning * into v_active_grace;
+      end if;
     else
       update public.mua_tier_downgrade_grace
       set recommended_tier=v_recommended,metrics_snapshot=v_metrics,updated_at=now(),
@@ -304,11 +318,18 @@ begin
     end if;
 
     if v_active_grace.status='review_due' or v_active_grace.grace_ends_at<=now() then
-      insert into public.mua_tier_change_requests
-        (mua_id,request_type,from_tier,to_tier,metrics_snapshot,request_reason)
-      values (p_mua_id,'downgrade',v_current,v_recommended,v_metrics,'30-day grace period elapsed or verification revoked')
-      on conflict (mua_id,request_type) where status='pending'
-      do update set to_tier=excluded.to_tier,metrics_snapshot=excluded.metrics_snapshot,updated_at=now();
+      if not exists (
+        select 1 from public.mua_tier_change_requests rejected
+        where rejected.mua_id=p_mua_id and rejected.request_type='downgrade'
+          and rejected.status='rejected' and rejected.to_tier is not distinct from v_recommended
+          and rejected.metrics_snapshot=v_metrics
+      ) then
+        insert into public.mua_tier_change_requests
+          (mua_id,request_type,from_tier,to_tier,metrics_snapshot,request_reason)
+        values (p_mua_id,'downgrade',v_current,v_recommended,v_metrics,'30-day grace period elapsed or verification revoked')
+        on conflict (mua_id,request_type) where status='pending'
+        do update set to_tier=excluded.to_tier,metrics_snapshot=excluded.metrics_snapshot,updated_at=now();
+      end if;
     end if;
   else
     update public.mua_tier_downgrade_grace
@@ -633,5 +654,6 @@ grant execute on function public.admin_refresh_mua_tier_evaluations() to authent
 grant execute on function public.admin_decide_mua_tier_change(uuid,text,text) to authenticated;
 grant execute on function public.admin_override_mua_tier(uuid,text,text) to authenticated;
 grant execute on function public.get_my_mua_tier_status() to authenticated;
+revoke all on function public.admin_set_mua_tier(uuid,text,text,jsonb) from public, anon, authenticated;
 
 commit;
