@@ -63,6 +63,15 @@ alter table public.mua_tier_evaluations enable row level security;
 alter table public.mua_tier_change_requests enable row level security;
 alter table public.mua_tier_downgrade_grace enable row level security;
 
+-- Explicit read/update grants; row-level policies still restrict the records.
+grant select on public.beaura_tier_definitions to authenticated;
+grant update (requirements, benefits, is_active, description, updated_at)
+  on public.beaura_tier_definitions to authenticated;
+grant select on public.mua_tier_history to authenticated;
+grant select on public.mua_tier_evaluations to authenticated;
+grant select on public.mua_tier_change_requests to authenticated;
+grant select on public.mua_tier_downgrade_grace to authenticated;
+
 drop policy if exists "Artists and admins read tier evaluations" on public.mua_tier_evaluations;
 create policy "Artists and admins read tier evaluations"
   on public.mua_tier_evaluations for select to authenticated
