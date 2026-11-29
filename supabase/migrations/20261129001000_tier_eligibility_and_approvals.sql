@@ -200,6 +200,7 @@ begin
   -- exposing a service-role bypass to client callers.
   v_metrics := public.compute_mua_tier_metrics_internal(p_mua_id);
   v_current := nullif(lower(coalesce(v_profile.beaura_tier,'')), '');
+  if coalesce(v_current not in ('bronze','silver','gold','elite'), true) then v_current := null; end if;
 
   select t.tier_key into v_recommended
   from public.beaura_tier_definitions t
@@ -434,6 +435,7 @@ begin
 
   select lower(nullif(beaura_tier,'')) into v_current
   from public.mua_profiles where id=v_req.mua_id for update;
+  if coalesce(v_current not in ('bronze','silver','gold','elite'), true) then v_current := null; end if;
   select * into v_req from public.mua_tier_change_requests where id=p_request_id for update;
   if not found or v_req.status<>'pending' then raise exception 'This tier request is no longer pending.'; end if;
   v_metrics:=public.compute_mua_tier_metrics_internal(v_req.mua_id);
