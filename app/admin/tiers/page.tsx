@@ -73,10 +73,9 @@ export default function TierManagementPage() {
   const filteredArtists=artists.filter(a=>nameOf(a).toLowerCase().includes(search.toLowerCase()) || (a.cities||[]).join(" ").toLowerCase().includes(search.toLowerCase()));
 
   async function refreshEvaluations(){
-    setBusy(true);setError("");
-    const {error:e}=await supabase.rpc("admin_refresh_mua_tier_evaluations");
-    if(e)setError(e.message);
-    await load();setBusy(false);
+    setBusy(true);
+    await load();
+    setBusy(false);
   }
   async function submitDecision(){
     if(!selected||!reason.trim())return;
