@@ -8,7 +8,7 @@ import {
   LayoutDashboard, Users, UserCheck, CalendarCheck, MessageSquare,
   Clock3, BarChart3, Settings, Menu, X, Wallet, LogOut, Tag,
   CreditCard, ReceiptText, Activity, History, ShieldAlert,
-  Banknote, ClipboardList, Sparkles, ChevronRight, Gauge
+  Banknote, ClipboardList, Sparkles, ChevronRight, Gauge, Route
 } from "lucide-react";
 
 const NAV_GROUPS = [
@@ -17,6 +17,7 @@ const NAV_GROUPS = [
     items: [
       { href: "/admin", label: "Overview", icon: LayoutDashboard },
       { href: "/admin/bookings", label: "Bookings", icon: CalendarCheck },
+      { href: "/admin/booking-journey", label: "Booking journey", icon: Route },
       { href: "/admin/cancellation-requests", label: "Canceled bookings", icon: ClipboardList, badge: "cancellations" },
       { href: "/admin/kpis", label: "KPI matrix", icon: Gauge },
     ],
