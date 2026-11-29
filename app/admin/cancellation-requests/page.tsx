@@ -283,7 +283,7 @@ export default function CancellationRequestsPage() {
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-full bg-[#f8eff5] px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-[#976b83]">{request.requested_by_role} request</span>
-                      <span className={`rounded-full px-3 py-1 text-[11px] font-medium $bg-[#f6f3f6] text-[#6e626d]`}>{request.request_status.replaceAll("_", " ")}</span>
+                      <span className="rounded-full bg-[#f6f3f6] px-3 py-1 text-[11px] font-medium text-[#6e626d]">{request.request_status.replaceAll("_", " ")}</span>
                     </div>
                     <h2 className="mt-3 text-xl font-medium tracking-tight text-[#2b202a]">Order #{request.booking_id.slice(0, 8).toUpperCase()}</h2>
                     <p className="mt-1 text-xs text-[#988b96]">Requested {new Date(request.requested_at).toLocaleString()}</p>
