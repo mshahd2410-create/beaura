@@ -48,7 +48,17 @@ export default function AdminApprovalsPage() {
     const { data, error } = await supabase
       .from("mua_profiles")
       .select(`
-        *,
+        id,
+        first_name,
+        last_name,
+        bio,
+        cities,
+        instagram,
+        created_at,
+        experience,
+        verified,
+        status,
+        beaura_tier,
         mua_services (
           id,
           name,
@@ -67,7 +77,21 @@ export default function AdminApprovalsPage() {
       console.error("APPROVALS LOAD ERROR:", error);
       alert(error.message);
     } else {
-      setMuas((data as Mua[]) || []);
+      const { data: privateRows, error: privateError } = await supabase
+        .from("mua_private")
+        .select("id, email, phone");
+
+      if (privateError) {
+        console.error("MUA PRIVATE DATA ERROR:", privateError);
+        alert(privateError.message);
+      } else {
+        const contacts = new Map((privateRows || []).map((row) => [row.id, row]));
+        setMuas(((data || []).map((mua) => ({
+          ...mua,
+          email: contacts.get(mua.id)?.email || null,
+          phone: contacts.get(mua.id)?.phone || null,
+        }))) as Mua[]);
+      }
     }
 
     setLoading(false);
