@@ -192,7 +192,7 @@ export default function MuaWalletPage() {
         </h1>
 
         <p className="mt-4 max-w-2xl text-sm leading-7 text-[#6f6077]">
-          Track your Beaura earnings, balances, and cancellation-debt repayments.
+          Track your Beaura earnings, account balances, and any cancellation-debt repayments.
         </p>
       </div>
 
@@ -240,7 +240,7 @@ export default function MuaWalletPage() {
           {debts.length > 0 && (
             <section className="rounded-[2rem] border border-amber-200 bg-amber-50 p-6">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                <div><p className="text-xs font-medium uppercase tracking-[0.16em] text-amber-800">Cancellation balance</p><h2 className="mt-2 text-2xl font-medium text-amber-950">Outstanding debt</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-amber-900">You can continue accepting bookings. Beaura automatically recovers outstanding cancellation debt from future earnings before those earnings become available for withdrawal.</p></div>
+                <div><p className="text-xs font-medium uppercase tracking-[0.16em] text-amber-800">Cancellation balance</p><h2 className="mt-2 text-2xl font-medium text-amber-950">Outstanding debt</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-amber-900">You can continue accepting bookings. Outstanding debt is deducted from future pending deposit transfers before Beaura sends the remaining amount. If no eligible transfer is available, our team will arrange direct repayment with you.</p></div>
                 <p className="text-2xl font-semibold text-amber-950">{formatMoney(debts.reduce((sum, debt) => sum + Number(debt.remaining_amount || 0), 0))}</p>
               </div>
               <div className="mt-4 space-y-2">{debts.map((debt) => <div key={debt.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white/70 p-3 text-sm"><span className="text-amber-950">Booking #{debt.booking_id.slice(0, 8)} · {debt.reason}</span><strong className="text-amber-950">{formatMoney(debt.remaining_amount)} remaining</strong></div>)}</div>
@@ -380,32 +380,7 @@ export default function MuaWalletPage() {
         </>
       )}
 
-      <style jsx>{`
-        .input {
-          width: 100%;
-          border-radius: 1rem;
-          border: 1px solid #eadff5;
-          background: #fffafc;
-          padding: 0 1rem;
-          font-size: 0.875rem;
-          color: #171018;
-          outline: none;
-        }
 
-        input.input,
-        select.input {
-          height: 48px;
-        }
-
-        textarea.input {
-          padding-top: 0.75rem;
-          padding-bottom: 0.75rem;
-        }
-
-        .input:focus {
-          border-color: #a855f7;
-        }
-      `}</style>
     </section>
   );
 }
@@ -436,19 +411,3 @@ function Stat({
   );
 }
 
-function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <label className="block space-y-2">
-      <span className="text-xs uppercase tracking-[0.18em] text-[#8a7d91]">
-        {label}
-      </span>
-      {children}
-    </label>
-  );
-}
