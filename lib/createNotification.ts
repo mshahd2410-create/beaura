@@ -10,7 +10,8 @@ export type NotificationType =
   | "admin_update"
   | "travel_fee_quote"
   | "travel_fee_accepted"
-  | "travel_fee_declined";
+  | "travel_fee_declined"
+  | "new_message";
 
 export type AdminNotificationType =
   | "booking_confirmed"
