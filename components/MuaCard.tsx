@@ -16,6 +16,10 @@ export default function MuaCard({ mua, compact = false }: { mua: any; compact?: 
     return prices.length ? Math.min(...prices) : null;
   }, [services]);
 
+  const tierKey = String(mua.beaura_tier || "").toLowerCase();
+  const tierLabels: Record<string, string> = { bronze: "Bronze · Rising", silver: "Silver · Trusted", gold: "Gold · Premium", elite: "Elite · Beaura Select" };
+  const tierStyles: Record<string, string> = { bronze: "bg-[#f7eee7]/95 text-[#95613d]", silver: "bg-slate-100/95 text-slate-700", gold: "bg-amber-50/95 text-amber-800", elite: "bg-[#eeeaf5]/95 text-[#55436f]" };
+
   const serviceNames = services
     .map((s: any) => s?.name)
     .filter(Boolean)
@@ -52,9 +56,9 @@ export default function MuaCard({ mua, compact = false }: { mua: any; compact?: 
             </span>
           )}
 
-          {mua.beaura_tier && (
-            <span className={`absolute right-2 top-2 rounded-full bg-[#f7efff]/95 font-semibold uppercase text-purple-700 backdrop-blur ${compact ? "px-2 py-1 text-[8px] tracking-wide" : "right-4 top-4 px-3 py-1.5 text-[10px] tracking-[0.14em]"}`}>
-              {mua.beaura_tier}
+          {tierKey && tierLabels[tierKey] && (
+            <span className={`absolute right-2 top-2 rounded-full font-semibold backdrop-blur ${tierStyles[tierKey] || "bg-white/95 text-[#514653]"} ${compact ? "px-2 py-1 text-[8px] tracking-wide" : "right-4 top-4 px-3 py-1.5 text-[10px] tracking-[0.08em]"}`}>
+              {tierLabels[tierKey]}
             </span>
           )}
 
