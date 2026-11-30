@@ -6,6 +6,7 @@ import {
 import MapView, { Marker, MapPressEvent, Region } from 'react-native-maps';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
+import DateTimeField from '@/components/date-time-field';
 
 type LocationType = 'client_home' | 'hotel' | 'event_venue' | 'own_studio';
 type ServiceTier = { id: string; min_people: number; max_people: number; price_per_person: number };
@@ -378,10 +379,10 @@ export default function BookingScreen() {
 
         <Section number={selectedService?.group_pricing_enabled ? '03' : '02'} title="When and where?" description="Tell the artist when and where you need your makeup done.">
           <Text style={styles.fieldLabel}>BOOKING DATE</Text>
-          <TextInput value={bookingDate} onChangeText={setBookingDate} placeholder="YYYY-MM-DD" placeholderTextColor="#A99BAD" style={styles.input} autoCapitalize="none" />
-          <Text style={styles.helper}>Use Egypt date format, for example 2026-12-15. Today: {todayInCairo()}</Text>
+          <DateTimeField mode="date" value={bookingDate} onChange={setBookingDate} placeholder="Select booking date" minimumDate={new Date()} />
+          <Text style={styles.helper}>Choose your event date from the calendar. Today: {todayInCairo()}</Text>
           <Text style={styles.fieldLabel}>PREFERRED TIME (EGYPT TIME)</Text>
-          <TextInput value={bookingTime} onChangeText={setBookingTime} placeholder="18:30" placeholderTextColor="#A99BAD" style={styles.input} keyboardType="numbers-and-punctuation" />
+          <DateTimeField mode="time" value={bookingTime} onChange={setBookingTime} placeholder="Select preferred time" />
           <Text style={styles.fieldLabel}>WHERE WOULD YOU LIKE YOUR MAKEUP DONE?</Text>
           {acceptedLocations.length ? <View style={styles.rowWrap}>{acceptedLocations.map((value) => {
             const label = LOCATION_OPTIONS.find((item) => item.value === value)?.label || value;
