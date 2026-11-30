@@ -44,6 +44,14 @@ export default function RootLayout() {
         <Stack.Screen name="mua-portfolio" />
         <Stack.Screen name="mua-profile" />
         <Stack.Screen name="mua-wallet" />
+        <Stack.Screen name="mua-reviews" />
+        <Stack.Screen name="mua-performance" />
+        <Stack.Screen name="mua-tier" />
+        <Stack.Screen name="help" />
+        <Stack.Screen name="terms" />
+        <Stack.Screen name="privacy" />
+        <Stack.Screen name="contact" />
+        <Stack.Screen name="inspiration" />
       </Stack>
     </>
   );
