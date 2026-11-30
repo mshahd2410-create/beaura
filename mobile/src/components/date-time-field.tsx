@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid, DateTimePickerEvent } from '@react-native-community/datetimepicker';
 
@@ -34,7 +34,6 @@ function formatValue(date: Date, mode: 'date' | 'time') {
 export default function DateTimeField({ mode, value, onChange, placeholder, minimumDate }: Props) {
   const [visible, setVisible] = useState(false);
   const [draft, setDraft] = useState(() => parseValue(value, mode));
-  const pickerValue = useMemo(() => parseValue(value, mode), [value, mode]);
   const label = mode === 'date' ? 'Choose date' : 'Choose time';
 
   function openPicker() {
@@ -76,7 +75,7 @@ export default function DateTimeField({ mode, value, onChange, placeholder, mini
               <DateTimePicker
                 value={draft}
                 mode={mode}
-                display="spinner"
+                display={mode === 'date' ? 'inline' : 'spinner'}
                 onChange={(_event, selectedDate) => { if (selectedDate) setDraft(selectedDate); }}
                 minimumDate={mode === 'date' ? minimumDate : undefined}
                 is24Hour
