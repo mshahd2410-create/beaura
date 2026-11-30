@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { BottomNav } from './client';
 import DateTimeField from '@/components/date-time-field';
 import BookingReschedulePanel from '@/components/booking-reschedule-panel';
+import { createBookingNotification } from '@/lib/notifications';
 
 type Booking = {
   id: string; booking_reference?: string | null; bride_id: string; mua_id: string; service_id: string | null;
@@ -80,6 +81,7 @@ export default function BookingsScreen() {
         setBusyId(booking.id); setError('');
         const { error: rpcError } = await supabase.rpc('bride_cancel_booking_and_refund', { p_booking_id: booking.id, p_reason: 'Cancelled by client from Beaura mobile app' });
         if (rpcError) setError(rpcError.message);
+        else await createBookingNotification({ userId: booking.mua_id, bookingId: booking.id, type: 'booking_cancelled', title: 'Client cancelled a booking', message: 'A client cancelled their booking request.', href: '/mua-bookings' });
         await load(); setBusyId('');
       })(); } },
     ]);
@@ -92,6 +94,7 @@ export default function BookingsScreen() {
         setBusyId(booking.id);
         const { error: rpcError } = await supabase.rpc('bride_confirm_booking_completed', { p_booking_id: booking.id, p_completion_photo_url: null });
         if (rpcError) setError(rpcError.message);
+        else await createBookingNotification({ userId: booking.mua_id, bookingId: booking.id, type: 'completion_pending', title: 'Client confirmed completion', message: 'The client confirmed that the appointment is complete.', href: '/mua-bookings' });
         await load(); setBusyId('');
       })(); } },
     ]);
@@ -102,6 +105,7 @@ export default function BookingsScreen() {
     setBusyId(booking.id); setError('');
     const { error: rpcError } = await supabase.rpc('bride_respond_to_travel_fee_quote', { p_booking_id: booking.id, p_accept: accept });
     if (rpcError) setError(rpcError.message);
+    else await createBookingNotification({ userId: booking.mua_id, bookingId: booking.id, type: accept ? 'travel_fee_accepted' : 'travel_fee_declined', title: accept ? 'Travel quote accepted' : 'Travel quote declined', message: accept ? 'The client accepted your travel quote.' : 'The client declined your travel quote.', href: '/mua-bookings' });
     await load(); setBusyId('');
   }
 
@@ -110,6 +114,7 @@ export default function BookingsScreen() {
     setBusyId(issueBooking.id);
     const { error: rpcError } = await supabase.rpc('report_booking_issue', { p_booking_id: issueBooking.id, p_reason: issueReason.trim() });
     if (rpcError) setError(rpcError.message);
+    else await createBookingNotification({ userId: issueBooking.mua_id, bookingId: issueBooking.id, type: 'dispute_opened', title: 'Client reported an issue', message: 'The client reported a problem with this booking.', href: '/mua-bookings' });
     else { setIssueBooking(null); setIssueReason(''); }
     await load(); setBusyId('');
   }
