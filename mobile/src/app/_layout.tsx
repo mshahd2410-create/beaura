@@ -21,6 +21,7 @@ export default function RootLayout() {
         <Stack.Screen name="home" />
         <Stack.Screen name="explore" />
         <Stack.Screen name="artist/[id]" />
+        <Stack.Screen name="booking/[muaId]" />
         <Stack.Screen name="bookings" />
         <Stack.Screen name="profile" />
         <Stack.Screen name="favorites" />
