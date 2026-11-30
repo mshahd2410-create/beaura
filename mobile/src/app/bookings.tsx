@@ -4,6 +4,7 @@ import { ActivityIndicator, Alert, Modal, Pressable, SafeAreaView, ScrollView, S
 import { supabase } from '@/lib/supabase';
 import { BottomNav } from './client';
 import DateTimeField from '@/components/date-time-field';
+import BookingReschedulePanel from '@/components/booking-reschedule-panel';
 
 type Booking = {
   id: string; booking_reference?: string | null; bride_id: string; mua_id: string; service_id: string | null;
@@ -163,6 +164,7 @@ export default function BookingsScreen() {
               {canComplete ? <Pressable style={s.secondary} onPress={() => completeBooking(b)}><Text style={s.secondaryText}>Confirm appointment completed</Text></Pressable> : null}
               {!['cancelled','completed'].includes(status) ? <Pressable style={s.secondary} onPress={() => { setIssueBooking(b); setIssueReason(''); }}><Text style={s.secondaryText}>Report a problem</Text></Pressable> : null}
               {canCancel ? <Pressable style={s.danger} disabled={busyId === b.id} onPress={() => cancelBooking(b)}><Text style={s.dangerText}>{busyId === b.id ? 'Please wait…' : 'Cancel booking'}</Text></Pressable> : null}
+              <BookingReschedulePanel booking={b} viewerRole="bride" onChanged={load} />
             </View> : null}
           </View>;
         }) : <View style={s.empty}><Text style={s.emptyTitle}>No bookings found</Text><Text style={s.sub}>Try changing your filters or discover an artist to get started.</Text><Pressable style={s.primary} onPress={() => router.push('/explore')}><Text style={s.primaryText}>Explore artists</Text></Pressable></View>}
