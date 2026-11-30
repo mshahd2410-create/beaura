@@ -352,7 +352,7 @@ export default function ExploreScreen() {
               const startingPrice = getStartingPrice(item);
 
               return (
-                <View style={styles.artistCard}>
+                <Pressable style={styles.artistCard} onPress={() => router.push('/login')}>
                   {item.image ? (
                     <Image
                       source={{ uri: item.image }}
@@ -403,7 +403,7 @@ export default function ExploreScreen() {
                       {item.mua_services[0]?.name ?? 'Makeup services'}
                     </Text>
                   </View>
-                </View>
+                </Pressable>
               );
             }}
           />
