@@ -114,9 +114,13 @@ export default function BookingsScreen() {
     if (!issueBooking || !issueReason.trim()) { setError('Please describe the issue first.'); return; }
     setBusyId(issueBooking.id);
     const { error: rpcError } = await supabase.rpc('report_booking_issue', { p_booking_id: issueBooking.id, p_reason: issueReason.trim() });
-    if (rpcError) setError(rpcError.message);
-    else await createBookingNotification({ userId: issueBooking.mua_id, bookingId: issueBooking.id, type: 'dispute_opened', title: 'Client reported an issue', message: 'The client reported a problem with this booking.', href: '/mua-bookings' });
-    else { setIssueBooking(null); setIssueReason(''); }
+    if (rpcError) {
+      setError(rpcError.message);
+    } else {
+      await createBookingNotification({ userId: issueBooking.mua_id, bookingId: issueBooking.id, type: 'dispute_opened', title: 'Client reported an issue', message: 'The client reported a problem with this booking.', href: '/mua-bookings' });
+      setIssueBooking(null);
+      setIssueReason('');
+    }
     await load(); setBusyId('');
   }
 
