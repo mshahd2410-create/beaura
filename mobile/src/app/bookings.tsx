@@ -57,6 +57,7 @@ export default function BookingsScreen() {
   }, [router]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => { let channel: ReturnType<typeof supabase.channel> | null = null; (async () => { const { data: { user } } = await supabase.auth.getUser(); if (!user) return; channel = supabase.channel('bride-mobile-bookings-' + user.id).on('postgres_changes', { event: '*', schema: 'public', table: 'bookings', filter: 'bride_id=eq.' + user.id }, () => { void load(); }).subscribe(); })(); return () => { if (channel) void supabase.removeChannel(channel); }; }, [load]);
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   const filtered = useMemo(() => rows.filter((b) => {
