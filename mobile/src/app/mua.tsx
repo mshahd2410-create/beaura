@@ -48,6 +48,11 @@ export default function MuaDashboardScreen(){
    ['Portfolio','Update the looks clients discover','/mua-portfolio'],
    ['My profile','Edit your artist details and service cities','/mua-profile'],
    ['Wallet & payouts','Track your Beaura earnings and payouts','/mua-wallet'],
+   ['Client reviews','Read ratings and feedback from clients','/mua-reviews'],
+   ['Performance','Bookings, earnings and repeat-client insights','/mua-performance'],
+   ['Beaura tier','Your tier, eligibility and progress','/mua-tier'],
+   ['Help & support','Get help and contact Beaura','/help'],
+   ['Terms & privacy','Review Beaura policies','/terms'],
   ].map(([title,desc,path])=><Pressable key={path} style={s.linkCard} onPress={()=>router.push(path as any)}><View style={{flex:1}}><Text style={s.linkTitle}>{title}</Text><Text style={s.linkDesc}>{desc}</Text></View><Text style={s.arrow}>›</Text></Pressable>)}
   <Pressable style={s.logout} onPress={async()=>{await supabase.auth.signOut();router.replace('/home');}}><Text style={s.logoutText}>Sign out</Text></Pressable>
  </ScrollView></SafeAreaView>;
