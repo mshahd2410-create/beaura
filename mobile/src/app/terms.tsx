@@ -1,0 +1,16 @@
+import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, Linking } from 'react-native';
+import { useRouter } from 'expo-router';
+export default function TermsScreen(){const router=useRouter();return <SafeAreaView style={s.screen}><ScrollView contentContainerStyle={s.content}><Pressable onPress={()=>router.back()}><Text style={s.back}>← Back</Text></Pressable><Text style={s.eyebrow}>BEAURA POLICIES</Text><Text style={s.title}>Terms & conditions</Text><Text style={s.sub}>These key points summarize how Beaura works. The full current terms on the Beaura website remain the authoritative version.</Text>
+{[
+['Using Beaura','Beaura helps clients discover makeup artists and request beauty bookings. Keep account information accurate and protect your sign-in details.'],
+['Client bookings','Review the artist, service, price, date and location before requesting a booking. A request is not confirmed until the artist accepts it and the required payment step is completed.'],
+['Makeup artists','Keep your profile, portfolio, service descriptions, prices and availability accurate. Artists are responsible for their professional conduct, hygiene, punctuality and services.'],
+['Prices and payments','The booking breakdown displays the service price, eligible promotion, travel fee and Beaura platform fee. For off-studio appointments, the artist provides a travel quote and the client must accept it before payment. Follow the payment instructions shown in the booking.'],
+['Cancellations and refunds','Cancellation and refund outcomes depend on who cancels and how close the appointment is. Use the booking controls and check the booking status for the recorded outcome. Refund timing may depend on the payment channel.'],
+['Reviews and platform use','Only review services you actually received. Do not misuse personal information, impersonate another user, harass others or attempt to bypass the booking and payment process.'],
+['Complaints','For a complaint, contact beaura.eg@gmail.com and include the booking reference. Nothing in these terms limits non-waivable rights under applicable Egyptian law.']
+].map(([h,b])=><ReactSection key={h} title={h} body={b}/>)}
+<Pressable style={s.button} onPress={()=>void Linking.openURL('https://beaura.eg/terms')}><Text style={s.buttonText}>Read full terms on Beaura website</Text></Pressable>
+</ScrollView></SafeAreaView>}
+function ReactSection({title,body}:{title:string;body:string}){return <><Text style={s.heading}>{title}</Text><Text style={s.body}>{body}</Text></>}
+const s=StyleSheet.create({screen:{flex:1,backgroundColor:'#FAF8FF'},content:{padding:21,paddingBottom:45},back:{fontSize:12,color:'#8B50A9',marginBottom:24},eyebrow:{fontSize:10,letterSpacing:1.7,color:'#8B50A9',fontWeight:'700'},title:{fontSize:30,fontWeight:'800',color:'#171018',marginTop:8},sub:{fontSize:13,color:'#6F6077',lineHeight:21,marginTop:8,marginBottom:18},heading:{fontSize:16,fontWeight:'800',color:'#171018',marginTop:18,marginBottom:6},body:{fontSize:12,color:'#6F6077',lineHeight:20},button:{backgroundColor:'#171018',borderRadius:14,padding:16,alignItems:'center',marginTop:25},buttonText:{fontSize:12,fontWeight:'700',color:'#fff'}});
