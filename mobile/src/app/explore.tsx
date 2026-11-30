@@ -34,6 +34,8 @@ type Artist = {
   reviewCount?: number;
 };
 
+const normalizeText = (value: string) => value.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+
 const categories = [
   'All',
   'Bridal',
@@ -174,24 +176,24 @@ export default function ExploreScreen() {
   }, [artists]);
 
   const filteredArtists = useMemo(() => {
-    const query = search.trim().toLowerCase();
+    const query = normalizeText(search.trim());
 
     return artists.filter((artist) => {
       const name =
-        `${artist.first_name} ${artist.last_name}`.toLowerCase();
+        normalizeText(`${artist.first_name} ${artist.last_name}`);
 
-      const cityText = (artist.cities ?? []).join(' ').toLowerCase();
+      const cityText = normalizeText((artist.cities ?? []).join(' '));
 
       const serviceText = (artist.mua_services ?? [])
         .map((service) => service.name)
-        .join(' ')
-        .toLowerCase();
+        .join(' ');
+      const normalizedServices = normalizeText(serviceText);
 
       const matchesSearch =
         !query ||
         name.includes(query) ||
         cityText.includes(query) ||
-        serviceText.includes(query);
+        normalizedServices.includes(query);
 
       const matchesCity =
         selectedCity === 'All' ||
@@ -199,7 +201,7 @@ export default function ExploreScreen() {
 
       const matchesCategory =
         category === 'All' ||
-        serviceText.includes(category.toLowerCase());
+        normalizedServices.includes(normalizeText(category));
       const matchesAvailability = !availableOn || availableMuaIds === null || availableMuaIds.includes(artist.id);
 
       return matchesSearch && matchesCity && matchesCategory && matchesAvailability;
@@ -210,7 +212,7 @@ export default function ExploreScreen() {
       };
       if (sortBy === 'rating') return (b.rating || 0) - (a.rating || 0);
       if (sortBy === 'price-low') return price(a) - price(b);
-      if (sortBy === 'price-high') return price(b) - price(a);
+      if (sortBy === 'price-high') { const pa = price(a); const pb = price(b); if (!Number.isFinite(pa)) return 1; if (!Number.isFinite(pb)) return -1; return pb - pa; }
       if (sortBy === 'name') return `${a.first_name} ${a.last_name}`.localeCompare(`${b.first_name} ${b.last_name}`);
       return (b.reviewCount || 0) - (a.reviewCount || 0);
     });
