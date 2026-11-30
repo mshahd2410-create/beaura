@@ -50,8 +50,6 @@ export default function RootLayout() {
         <Stack.Screen name="help" />
         <Stack.Screen name="terms" />
         <Stack.Screen name="privacy" />
-        <Stack.Screen name="contact" />
-        <Stack.Screen name="inspiration" />
       </Stack>
     </>
   );
