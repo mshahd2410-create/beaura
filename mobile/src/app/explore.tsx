@@ -359,7 +359,7 @@ export default function ExploreScreen() {
               const startingPrice = getStartingPrice(item);
 
               return (
-                <Pressable style={styles.artistCard} onPress={() => router.push('/profile')}>
+                <Pressable style={styles.artistCard} onPress={() => void openArtist(item.id)}>
                   {item.image ? (
                     <Image
                       source={{ uri: item.image }}
