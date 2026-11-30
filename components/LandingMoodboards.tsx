@@ -548,9 +548,9 @@ export default function LandingMoodboards() {
       <div className="mx-auto max-w-7xl">
         <div className="mb-9 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div>
-            <p className="text-xs uppercase tracking-[0.22em] text-purple-700">The Beaura inspiration feed</p>
-            <h2 className="mt-4 max-w-3xl text-3xl font-light leading-tight tracking-[-0.055em] sm:text-4xl md:text-5xl">A little inspiration for your next look.</h2>
-            <p className="mt-5 max-w-2xl text-sm leading-7 text-[#6f6077]">Beauty, hair, outfits and all the details worth saving — all in one place.</p>
+            <p className="text-xs uppercase tracking-[0.22em] text-purple-700">The inspiration pages</p>
+            <h2 className="mt-4 max-w-3xl text-3xl font-light leading-tight tracking-[-0.055em] sm:text-4xl md:text-5xl">Tear these looks out of the moodboard.</h2>
+            <p className="mt-5 max-w-2xl text-sm leading-7 text-[#6f6077]">Makeup ideas, colour stories and details to come back to.</p>
           </div>
           <Link href="/inspiration" className="inline-flex w-fit shrink-0 rounded-full bg-[#171018] px-6 py-3.5 text-sm text-white transition hover:bg-purple-700">Explore all inspiration ↗</Link>
         </div>
