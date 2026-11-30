@@ -21,6 +21,12 @@ export default function RootLayout() {
         <Stack.Screen name="home" />
         <Stack.Screen name="explore" />
         <Stack.Screen name="artist/[id]" />
+        <Stack.Screen name="bookings" />
+        <Stack.Screen name="profile" />
+        <Stack.Screen name="favorites" />
+        <Stack.Screen name="messages" />
+        <Stack.Screen name="wallet" />
+        <Stack.Screen name="moments" />
         <Stack.Screen name="login" />
         <Stack.Screen name="register" />
         <Stack.Screen name="client-register" />
