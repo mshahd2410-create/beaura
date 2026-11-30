@@ -27,6 +27,7 @@ export default function RootLayout() {
         <Stack.Screen name="profile" />
         <Stack.Screen name="favorites" />
         <Stack.Screen name="messages" />
+        <Stack.Screen name="notifications" />
         <Stack.Screen name="messages/[conversationId]" />
         <Stack.Screen name="mua-messages" />
         <Stack.Screen name="wallet" />
