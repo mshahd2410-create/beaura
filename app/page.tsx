@@ -34,6 +34,13 @@ export default function HomePage() {
         }
       `}</style>
 
+      <div className="overflow-hidden bg-white text-black" aria-label="Beaura official launch announcement">
+        <div className="marquee-track flex w-max items-center gap-10 whitespace-nowrap py-2.5 text-[10px] font-semibold uppercase tracking-[0.16em] sm:text-xs">
+          <span>Official launch · 1 January 2027</span><span aria-hidden="true">✦</span><span>Sign up now and enjoy 10% off</span><span aria-hidden="true">✦</span>
+          <span>Official launch · 1 January 2027</span><span aria-hidden="true">✦</span><span>Sign up now and enjoy 10% off</span><span aria-hidden="true">✦</span>
+        </div>
+      </div>
+
       <header className="sticky top-0 z-50 border-b border-[#eadff5] bg-[#fffafc]/95 backdrop-blur-xl">
         <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-2 px-3 sm:h-[76px] sm:px-8">
           <Link href="/" className="shrink-0 text-[2rem] font-light tracking-[-0.09em] text-[#171018] sm:text-4xl">Beaura<span className="text-purple-600">.</span></Link>
@@ -209,22 +216,22 @@ export default function HomePage() {
             <h2 className="mt-4 text-[clamp(2.4rem,7vw,3.75rem)] font-light leading-[0.95] tracking-[-0.075em]">What are you getting ready for?</h2>
             <p className="mt-5 text-sm leading-7 text-[#655968]">Choose the occasion and explore artists who offer the service you need.</p>
           </div>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             {[
               {title:"Bridal makeup",desc:"For your wedding day and bridal trials.",image:"/Landing/bridal.jpg"},
               {title:"Engagement makeup",desc:"For your engagement and katb ketab.",image:"/Landing/engagement.jpg"},
               {title:"Soirée makeup",desc:"For parties, dinners and celebrations.",image:"/Landing/soiree.jpg"},
               {title:"Photoshoot makeup",desc:"For professional photos and special shoots.",image:"/Landing/photoshoot.jpg"}
             ].map((item,index)=>(
-              <Link key={item.title} href="/bride/home" className="group overflow-hidden rounded-[2rem] border border-white/80 bg-white p-3 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl">
+              <Link key={item.title} href="/bride/home" className="group overflow-hidden rounded-2xl border border-white/80 bg-white p-2 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl sm:rounded-[2rem] sm:p-3">
                 <div className="relative overflow-hidden rounded-[1.5rem]">
-                  <img src={item.image} alt={item.title} className="h-64 w-full object-cover transition duration-700 group-hover:scale-105"/>
+                  <img src={item.image} alt={item.title} className="h-36 w-full object-cover transition duration-700 group-hover:scale-105 sm:h-64"/>
                   <span className="absolute left-4 top-4 rounded-full bg-white/95 px-3 py-1.5 text-[10px] uppercase tracking-[0.16em] text-purple-700">0{index+1}</span>
                 </div>
-                <div className="px-3 pb-4 pt-5">
-                  <h3 className="text-2xl font-light tracking-[-0.045em] text-[#171018]">{item.title}</h3>
-                  <p className="mt-2 min-h-12 text-sm leading-6 text-[#6f6077]">{item.desc}</p>
-                  <span className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-purple-700">Explore artists <span aria-hidden="true">↗</span></span>
+                <div className="px-1.5 pb-2 pt-3 sm:px-3 sm:pb-4 sm:pt-5">
+                  <h3 className="text-sm font-medium leading-tight tracking-[-0.03em] text-[#171018] sm:text-2xl sm:font-light sm:tracking-[-0.045em]">{item.title}</h3>
+                  <p className="mt-1 min-h-0 text-[10px] leading-4 text-[#6f6077] sm:mt-2 sm:min-h-12 sm:text-sm sm:leading-6">{item.desc}</p>
+                  <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-medium text-purple-700 sm:mt-4 sm:gap-2 sm:text-sm">Explore artists <span aria-hidden="true">↗</span></span>
                 </div>
               </Link>
             ))}
