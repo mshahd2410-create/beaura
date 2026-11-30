@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { ActivityIndicator, Alert, Modal, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { supabase } from '@/lib/supabase';
+import BookingReschedulePanel from '@/components/booking-reschedule-panel';
 
 type Booking = {
   id:string; bride_id:string; mua_id:string; service_id:string|null; booking_date:string|null; booking_time:string|null;
