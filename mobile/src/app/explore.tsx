@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { supabase } from '@/lib/supabase';
 import { BottomNav } from './client';
+import DateTimeField from '@/components/date-time-field';
 
 type Service = {
   name: string;
@@ -50,6 +51,11 @@ export default function ExploreScreen() {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All');
   const [selectedCity, setSelectedCity] = useState('All');
+  const [sortBy, setSortBy] = useState('recommended');
+  const [availableOn, setAvailableOn] = useState('');
+  const [availableMuaIds, setAvailableMuaIds] = useState<string[] | null>(null);
+  const [availabilityLoading, setAvailabilityLoading] = useState(false);
+  const [availabilityError, setAvailabilityError] = useState('');
 
   useEffect(() => {
     loadArtists();
@@ -142,6 +148,26 @@ export default function ExploreScreen() {
     }
   }
 
+  useEffect(() => {
+    let active = true;
+    async function checkAvailability() {
+      if (!availableOn) { setAvailableMuaIds(null); setAvailabilityError(''); return; }
+      setAvailabilityLoading(true);
+      setAvailabilityError('');
+      const { data, error } = await supabase.rpc('get_available_muas_for_date', { p_date: availableOn });
+      if (!active) return;
+      if (error) {
+        setAvailableMuaIds(null);
+        setAvailabilityError('Availability could not be checked. Please try again.');
+      } else {
+        setAvailableMuaIds((data || []).map((row: any) => row.mua_id));
+      }
+      setAvailabilityLoading(false);
+    }
+    void checkAvailability();
+    return () => { active = false; };
+  }, [availableOn]);
+
   const cities = useMemo(() => {
     const allCities = artists.flatMap((artist) => artist.cities ?? []);
     return ['All', ...Array.from(new Set(allCities)).sort()];
@@ -174,10 +200,21 @@ export default function ExploreScreen() {
       const matchesCategory =
         category === 'All' ||
         serviceText.includes(category.toLowerCase());
+      const matchesAvailability = !availableOn || (availableMuaIds !== null && availableMuaIds.includes(artist.id));
 
-      return matchesSearch && matchesCity && matchesCategory;
+      return matchesSearch && matchesCity && matchesCategory && matchesAvailability;
+    }).sort((a, b) => {
+      const price = (artist: Artist) => {
+        const values = artist.mua_services.map((service) => Number(service.price)).filter((value) => Number.isFinite(value) && value > 0);
+        return values.length ? Math.min(...values) : Number.POSITIVE_INFINITY;
+      };
+      if (sortBy === 'rating') return (b.rating || 0) - (a.rating || 0);
+      if (sortBy === 'price-low') return price(a) - price(b);
+      if (sortBy === 'price-high') return price(b) - price(a);
+      if (sortBy === 'name') return `${a.first_name} ${a.last_name}`.localeCompare(`${b.first_name} ${b.last_name}`);
+      return (b.reviewCount || 0) - (a.reviewCount || 0);
     });
-  }, [artists, search, category, selectedCity]);
+  }, [artists, search, category, selectedCity, sortBy, availableOn, availableMuaIds]);
 
   async function openArtist(id: string) {
     const { data: { session } } = await supabase.auth.getSession();
@@ -301,6 +338,30 @@ export default function ExploreScreen() {
           })}
         </ScrollView>
 
+        <View style={styles.discoveryTools}>
+          <View style={styles.toolHeader}>
+            <Text style={styles.filterLabel}>AVAILABILITY</Text>
+            {availableOn ? <Pressable onPress={() => setAvailableOn('')}><Text style={styles.clearTool}>Clear date</Text></Pressable> : null}
+          </View>
+          <DateTimeField mode="date" value={availableOn} onChange={setAvailableOn} placeholder="Show artists available on..." minimumDate={new Date()} />
+          {availabilityLoading ? <Text style={styles.toolHint}>Checking live availability…</Text> : null}
+          {availabilityError ? <Text style={styles.availabilityError}>{availabilityError}</Text> : null}
+          <Text style={[styles.filterLabel, { marginTop: 16 }]}>SORT BY</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipList}>
+            {[
+              ['recommended', 'Recommended'],
+              ['rating', 'Top rated'],
+              ['price-low', 'Price: low to high'],
+              ['price-high', 'Price: high to low'],
+              ['name', 'Name'],
+            ].map(([value, label]) => (
+              <Pressable key={value} onPress={() => setSortBy(value)} style={[styles.categoryChip, sortBy === value && styles.activeCategoryChip]}>
+                <Text style={[styles.categoryText, sortBy === value && styles.activeCategoryText]}>{label}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+
         <View style={styles.resultsHeader}>
           <View>
             <Text style={styles.resultsTitle}>Makeup artists</Text>
@@ -342,6 +403,8 @@ export default function ExploreScreen() {
                 setSearch('');
                 setCategory('All');
                 setSelectedCity('All');
+                setAvailableOn('');
+                setSortBy('recommended');
               }}
             >
               <Text style={styles.retryText}>Clear filters</Text>
@@ -555,6 +618,11 @@ const styles = StyleSheet.create({
   activeCityText: {
     color: '#6B3596',
   },
+  discoveryTools: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#EADFF5', borderRadius: 18, padding: 14, marginTop: 12, marginBottom: 8 },
+  toolHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  clearTool: { color: '#8B50A9', fontSize: 11, fontWeight: '600' },
+  toolHint: { color: '#6F6077', fontSize: 11, marginTop: 8 },
+  availabilityError: { color: '#B42318', fontSize: 11, marginTop: 8 },
   resultsHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
