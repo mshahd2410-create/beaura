@@ -19,6 +19,8 @@ export default function RootLayout() {
       >
         <Stack.Screen name="index" />
         <Stack.Screen name="home" />
+        <Stack.Screen name="explore" />
+        <Stack.Screen name="artist/[id]" />
         <Stack.Screen name="login" />
         <Stack.Screen name="register" />
         <Stack.Screen name="client-register" />
