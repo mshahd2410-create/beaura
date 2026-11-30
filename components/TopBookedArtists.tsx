@@ -58,18 +58,18 @@ export default function TopBookedArtists() {
           </div>
           <Link href="/bride/home" className="inline-flex w-fit items-center gap-2 rounded-full border border-[#eadff5] px-6 py-3 text-sm text-[#171018] transition hover:border-purple-300 hover:text-purple-700">Meet all artists <ArrowUpRight size={16} /></Link>
         </div>
-        <div className="grid grid-cols-4 gap-2 sm:grid-cols-2 sm:gap-5 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-9 lg:grid-cols-4">
           {artists.map((artist, index) => (
             <Link key={artist.id} href={`/bride/mua/${artist.id}`} className="group">
-              <article className="overflow-hidden rounded-xl border border-[#eadff5] bg-[#fffafc] transition duration-500 hover:-translate-y-1 hover:shadow-xl sm:rounded-[2rem]">
-                <div className="relative aspect-square overflow-hidden bg-[#f1e5ff] sm:aspect-[4/5]">
+              <article className="overflow-hidden rounded-[1.25rem] border border-[#eadff5] sm:rounded-[1.7rem] bg-[#fffafc] transition duration-500 hover:-translate-y-1 hover:shadow-xl sm:rounded-[2rem]">
+                <div className="relative aspect-[4/5] overflow-hidden bg-[#f1e5ff]">
                   {artist.image ? <img src={artist.image} alt={`${artist.first_name || "Makeup artist"} portfolio`} className="h-full w-full object-cover transition duration-700 group-hover:scale-105" /> : <div className="grid h-full place-items-center text-sm text-[#7a6b82]">Beaura artist</div>}
-                  <span className="absolute left-1 top-1 rounded-full bg-white/95 px-1.5 py-1 text-[7px] uppercase tracking-[0.04em] text-purple-700 shadow-sm sm:left-3 sm:top-3 sm:px-3 sm:py-1.5 sm:text-[10px] sm:tracking-[0.16em]">No. 0{index + 1}</span>
+                  <span className="absolute left-2 top-2 rounded-full bg-white/95 px-2.5 py-1.5 text-[9px] uppercase tracking-[0.1em] text-purple-700 shadow-sm sm:left-3 sm:top-3 sm:px-3 sm:py-1.5 sm:text-[10px] sm:tracking-[0.16em]">No. 0{index + 1}</span>
                 </div>
-                <div className="p-1.5 sm:p-4">
-                  <h3 className="truncate text-[9px] font-medium leading-tight tracking-[-0.02em] text-[#171018] sm:text-xl sm:font-light sm:tracking-[-0.04em]">{artist.first_name} {artist.last_name}</h3>
-                  <p className="mt-1 flex items-center gap-0.5 truncate text-[7px] leading-tight text-[#6f6077] sm:mt-2 sm:gap-1.5 sm:text-xs"><MapPin size={10} className="shrink-0 sm:h-[13px] sm:w-[13px]" /> {(artist.cities || []).slice(0, 2).join(", ") || "Egypt"}</p>
-                  <p className="mt-1 text-[7px] uppercase leading-tight tracking-normal text-purple-700 sm:mt-4 sm:text-[10px] sm:tracking-[0.15em]">{bookingCountsAvailable && artist.bookings > 0 ? `${artist.bookings} completed ${artist.bookings === 1 ? "booking" : "bookings"}` : "View portfolio & services"}</p>
+                <div className="p-3 sm:p-4">
+                  <h3 className="truncate text-base font-medium leading-tight tracking-[-0.02em] text-[#171018] sm:text-xl sm:font-light sm:tracking-[-0.04em]">{artist.first_name} {artist.last_name}</h3>
+                  <p className="mt-2 flex items-center gap-1 truncate text-xs leading-tight text-[#6f6077] sm:mt-2 sm:gap-1.5 sm:text-xs"><MapPin size={13} className="shrink-0" /> {(artist.cities || []).slice(0, 2).join(", ") || "Egypt"}</p>
+                  <p className="mt-3 text-[10px] uppercase leading-snug tracking-[0.08em] text-purple-700 sm:mt-4 sm:text-[10px] sm:tracking-[0.15em]">{bookingCountsAvailable && artist.bookings > 0 ? `${artist.bookings} completed ${artist.bookings === 1 ? "booking" : "bookings"}` : "View portfolio & services"}</p>
                 </div>
               </article>
             </Link>
