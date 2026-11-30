@@ -200,7 +200,7 @@ export default function ExploreScreen() {
       const matchesCategory =
         category === 'All' ||
         serviceText.includes(category.toLowerCase());
-      const matchesAvailability = !availableOn || (availableMuaIds !== null && availableMuaIds.includes(artist.id));
+      const matchesAvailability = !availableOn || availableMuaIds === null || availableMuaIds.includes(artist.id);
 
       return matchesSearch && matchesCity && matchesCategory && matchesAvailability;
     }).sort((a, b) => {
