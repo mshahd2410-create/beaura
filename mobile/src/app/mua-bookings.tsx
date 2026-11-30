@@ -3,6 +3,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { ActivityIndicator, Alert, Modal, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { supabase } from '@/lib/supabase';
 import BookingReschedulePanel from '@/components/booking-reschedule-panel';
+import { createBookingNotification } from '@/lib/notifications';
 
 type Booking = {
   id:string; bride_id:string; mua_id:string; service_id:string|null; booking_date:string|null; booking_time:string|null;
@@ -68,13 +69,13 @@ export default function MuaBookingsScreen(){
  async function complete(b:Booking){
   Alert.alert('Confirm completion?','Only confirm after you have completed the appointment.',[
    {text:'Not yet',style:'cancel'},
-   {text:'Confirm',onPress:()=>{void(async()=>{setBusy(b.id);const {error:e}=await supabase.rpc('complete_booking_and_credit_mua',{p_booking_id:b.id,p_completion_photo_url:null});if(e)setError(e.message);await load();setBusy('');})();}}
+   {text:'Confirm',onPress:()=>{void(async()=>{setBusy(b.id);const {error:e}=await supabase.rpc('complete_booking_and_credit_mua',{p_booking_id:b.id,p_completion_photo_url:null});if(e)setError(e.message);else await createBookingNotification({userId:b.bride_id,bookingId:b.id,type:'completion_pending',title:'Your makeup artist confirmed completion',message:'Your artist confirmed that the appointment is complete. Please confirm your side in Beaura.',href:'/bookings'});await load();setBusy('');})();}}
   ]);
  }
  async function reportIssue(){
   if(!issueBooking||!issueReason.trim()){setError('Describe the issue first.');return;}
   setBusy(issueBooking.id);const {error:e}=await supabase.rpc('report_booking_issue',{p_booking_id:issueBooking.id,p_reason:issueReason.trim()});
-  if(e)setError(e.message);else{setIssueBooking(null);setIssueReason('');}
+  if(e)setError(e.message);else{await createBookingNotification({userId:issueBooking.bride_id,bookingId:issueBooking.id,type:'dispute_opened',title:'Your artist reported an issue',message:'Your makeup artist reported a problem with this booking.',href:'/bookings'});setIssueBooking(null);setIssueReason('');}
   await load();setBusy('');
  }
 
