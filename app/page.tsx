@@ -52,7 +52,7 @@ export default function HomePage() {
             <Link href="/about" className="transition hover:text-purple-700">About Beaura</Link>
           </nav>
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            <details className="relative md:hidden">
+            <details className="relative order-3 md:hidden">
               <summary aria-label="Open navigation menu" className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full border border-[#eadff5] text-xl text-[#171018] focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-600">
                 <span aria-hidden="true">☰</span>
               </summary>
@@ -64,8 +64,8 @@ export default function HomePage() {
                 <Link href="/about" className="rounded-xl px-3 py-3 hover:bg-[#f7efff]">About Beaura</Link>
               </nav>
             </details>
-            <Link href="/login" className="hidden rounded-full px-2.5 py-2.5 text-xs text-[#171018] transition hover:bg-[#f1e5ff] sm:inline-flex sm:px-4 sm:text-sm">Log in</Link>
-            <Link href="/register" className="whitespace-nowrap rounded-full bg-[#171018] px-3.5 py-2.5 text-[11px] text-white transition hover:bg-purple-700 sm:px-5 sm:text-sm">Create account</Link>
+            <Link href="/login" className="order-1 hidden rounded-full px-2.5 py-2.5 text-xs text-[#171018] transition hover:bg-[#f1e5ff] sm:inline-flex sm:px-4 sm:text-sm">Log in</Link>
+            <Link href="/register" className="order-2 whitespace-nowrap rounded-full bg-[#171018] px-3.5 py-2.5 text-[11px] text-white transition hover:bg-purple-700 sm:px-5 sm:text-sm">Create account</Link>
           </div>
         </div>
       </header>
@@ -85,8 +85,8 @@ export default function HomePage() {
             </h1>
 
             <p className="mt-8 max-w-xl text-lg leading-8 text-[#655968]">
-              Beaura helps you discover bridal, engagement, and event MUAs
-              without living inside screenshots, DMs, and endless scrolling.
+              Browse makeup artists across Egypt, see their actual work and prices,
+              then send a booking request when you find the right fit.
             </p>
 
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
