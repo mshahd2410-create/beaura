@@ -179,7 +179,13 @@ export default function ExploreScreen() {
     });
   }, [artists, search, category, selectedCity]);
 
-  async function openArtist(id: string) {\n    const { data: { session } } = await supabase.auth.getSession();\n    if (!session) { router.push('/login'); return; }\n    router.push(`/artist/${id}`);\n  }\n\n  function getStartingPrice(artist: Artist) {
+  async function openArtist(id: string) {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) { router.push('/login'); return; }
+    router.push(`/artist/${id}`);
+  }
+
+  function getStartingPrice(artist: Artist) {
     const prices = artist.mua_services
       .map((service) => Number(service.price))
       .filter((price) => Number.isFinite(price) && price > 0);
@@ -353,7 +359,7 @@ export default function ExploreScreen() {
               const startingPrice = getStartingPrice(item);
 
               return (
-                <Pressable style={styles.artistCard} onPress={() => router.push('/login')}>
+                <Pressable style={styles.artistCard} onPress={() => router.push('/profile')}>
                   {item.image ? (
                     <Image
                       source={{ uri: item.image }}
@@ -411,36 +417,7 @@ export default function ExploreScreen() {
         )}
       </ScrollView>
 
-      <View style={styles.bottomBar}>
-        <Pressable
-          style={styles.navItem}
-          onPress={() => router.replace('/home')}
-        >
-          <Text style={styles.navIcon}>⌂</Text>
-          <Text style={styles.navText}>Home</Text>
-        </Pressable>
-
-        <View style={styles.navItem}>
-          <Text style={styles.navActiveIcon}>⌕</Text>
-          <Text style={styles.navActiveText}>Explore</Text>
-        </View>
-
-        <Pressable
-          style={styles.navItem}
-          onPress={() => router.push('/login')}
-        >
-          <Text style={styles.navIcon}>▤</Text>
-          <Text style={styles.navText}>Bookings</Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.navItem}
-          onPress={() => router.push('/login')}
-        >
-          <Text style={styles.navIcon}>♡</Text>
-          <Text style={styles.navText}>Profile</Text>
-        </Pressable>
-      </View>
+      <BottomNav active="Explore" />
     </SafeAreaView>
   );
 }
