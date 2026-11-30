@@ -112,7 +112,7 @@ function openExplore() {
 
         <Pressable
           style={styles.profileButton}
-          onPress={() => router.push('/login')}
+          onPress={() => router.push('/profile')}
         >
           <Text style={styles.profileIcon}>♡</Text>
         </Pressable>
@@ -262,7 +262,7 @@ function openExplore() {
 
         <Pressable
           style={styles.navItem}
-          onPress={() => router.push('/login')}
+          onPress={() => router.push('/bookings')}
         >
           <Text style={styles.navIcon}>▤</Text>
           <Text style={styles.navText}>Bookings</Text>
@@ -270,7 +270,7 @@ function openExplore() {
 
         <Pressable
           style={styles.navItem}
-          onPress={() => router.push('/login')}
+          onPress={() => router.push('/profile')}
         >
           <Text style={styles.navIcon}>♡</Text>
           <Text style={styles.navText}>Profile</Text>
