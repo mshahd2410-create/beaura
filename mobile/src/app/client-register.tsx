@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { supabase } from '@/lib/supabase';
+import DateTimeField from '@/components/date-time-field';
 
 const MAKEUP_TYPES = [
   'Bridal makeup',
@@ -246,13 +247,7 @@ export default function ClientRegisterScreen() {
             <Text style={styles.sectionTitle}>YOUR GLAM DETAILS</Text>
 
             <Text style={styles.label}>Event date</Text>
-            <TextInput
-              style={styles.input}
-              value={eventDate}
-              onChangeText={setEventDate}
-              placeholder="YYYY-MM-DD"
-              placeholderTextColor="#a99eae"
-            />
+            <DateTimeField mode="date" value={eventDate} onChange={setEventDate} placeholder="Select event date" minimumDate={new Date()} />
 
             <Text style={styles.label}>Event location</Text>
             <TextInput
