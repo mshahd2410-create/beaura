@@ -28,7 +28,7 @@ export default function MuaDashboardScreen(){
  if(loading)return <SafeAreaView style={s.screen}><ActivityIndicator color="#A855F7" style={{flex:1}}/></SafeAreaView>;
  const name=profile?.first_name||'Artist';
  return <SafeAreaView style={s.screen}><ScrollView contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>{setRefreshing(true);void load();}} tintColor="#A855F7"/>}>
-  <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center"}}><Text style={s.logo}>Beaura<Text style={{color:"#A855F7"}}>.</Text></Text><Pressable onPress={()=>router.push("/notifications")} style={{width:42,height:42,borderRadius:21,backgroundColor:"#F7EFFF",alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:20,color:"#8B50A9"}}>♧</Text></Pressable></View>
+  <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center"}}><Text style={s.logo}>Beaura<Text style={{color:"#A855F7"}}>.</Text></Text><Pressable onPress={()=>router.push("/notifications")} style={{width:42,height:42,borderRadius:21,backgroundColor:"#F7EFFF",alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:19}}>🔔</Text></Pressable></View>
   <Text style={s.eyebrow}>MAKEUP ARTIST SPACE</Text>
   <Text style={s.title}>Welcome back, {name}.</Text>
   <Text style={s.sub}>Your business, bookings and availability in one place.</Text>
