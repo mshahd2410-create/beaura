@@ -242,12 +242,14 @@ export default function ExploreScreen() {
           <Text style={styles.headerSubtitle}>Discover your artist</Text>
         </View>
 
-        <Pressable
-          style={styles.profileButton}
-          onPress={() => router.push('/profile')}
-        >
-          <Text style={styles.profileIcon}>♡</Text>
-        </Pressable>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Pressable style={styles.profileButton} onPress={() => router.push('/notifications')}>
+            <Text style={{ fontSize: 18 }}>🔔</Text>
+          </Pressable>
+          <Pressable style={styles.profileButton} onPress={() => router.push('/profile')}>
+            <Text style={styles.profileIcon}>♡</Text>
+          </Pressable>
+        </View>
       </View>
 
       <View style={styles.searchContainer}>
