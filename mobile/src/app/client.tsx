@@ -73,7 +73,7 @@ function QuickCard({ title, detail, symbol, onPress }: { title: string; detail: 
 }
 export function BottomNav({ active }: { active: string }) {
   const router = useRouter();
-  const items = [{ label: 'Home', route: '/client', icon: '⌂' }, { label: 'Explore', route: '/explore', icon: '⌕' }, { label: 'Bookings', route: '/bookings', icon: '▤' }, { label: 'Profile', route: '/profile', icon: '♡' }];
+  const items = [{ label: 'Explore', route: '/explore', icon: '⌕' }, { label: 'Bookings', route: '/bookings', icon: '▤' }, { label: 'Profile', route: '/profile', icon: '♡' }];
   return <View style={styles.bottom}>{items.map(item => <Pressable key={item.label} style={styles.navItem} onPress={() => router.replace(item.route as any)}><Text style={[styles.navIcon, active === item.label && styles.navActive]}>{item.icon}</Text><Text style={[styles.navText, active === item.label && styles.navTextActive]}>{item.label}</Text></Pressable>)}</View>;
 }
 const styles = StyleSheet.create({
