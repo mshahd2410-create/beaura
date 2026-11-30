@@ -10,7 +10,6 @@ const NAV_ITEMS = [
   ["Discover", "/bride/home"],
   ["Favorites", "/bride/favorites"],
   ["Bookings", "/bride/bookings"],
-  ["Calendar", "/bride/calendar"],
   ["Moments", "/bride/moments"],
   ["Messages", "/bride/messages"],
   ["Wallet", "/bride/wallet"],
