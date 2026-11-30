@@ -66,7 +66,7 @@ export default function LoginScreen() {
         .maybeSingle();
 
       if (client) {
-        router.replace('/client');
+        router.replace('/explore');
         return;
       }
 
