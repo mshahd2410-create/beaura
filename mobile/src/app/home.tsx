@@ -202,7 +202,7 @@ function openExplore() {
             renderItem={({ item }) => (
               <Pressable
                 style={styles.artistCard}
-                onPress={openExplore}
+                onPress={() => router.push('/login')}
               >
                 {item.image ? (
                   <Image
