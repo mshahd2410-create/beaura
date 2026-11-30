@@ -1,0 +1,31 @@
+
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+
+export default function RootLayout() {
+  return (
+    <>
+      <StatusBar style="dark" backgroundColor="#FAF8FF" />
+
+      <Stack
+        initialRouteName="index"
+        screenOptions={{
+          headerShown: false,
+          contentStyle: {
+            backgroundColor: '#FAF8FF',
+          },
+          animation: 'fade',
+        }}
+      >
+        <Stack.Screen name="index" />
+        <Stack.Screen name="home" />
+        <Stack.Screen name="login" />
+        <Stack.Screen name="register" />
+        <Stack.Screen name="client-register" />
+        <Stack.Screen name="mua-register" />
+        <Stack.Screen name="client" />
+        <Stack.Screen name="mua" />
+      </Stack>
+    </>
+  );
+}
