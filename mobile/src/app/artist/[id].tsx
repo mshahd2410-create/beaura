@@ -1,5 +1,5 @@
 import { useEffect,useState } from 'react';
-import { ActivityIndicator,Image,Pressable,SafeAreaView,ScrollView,StyleSheet,Text,View,Alert } from 'react-native';
+import { ActivityIndicator,Image,Pressable,SafeAreaView,ScrollView,StyleSheet,Text,TextInput,View,Alert } from 'react-native';
 import { useLocalSearchParams,useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { BottomNav } from '../client';
