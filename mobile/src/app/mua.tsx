@@ -42,6 +42,7 @@ export default function MuaDashboardScreen(){
   <Text style={s.sectionTitle}>Manage your business</Text>
   {[
    ['Bookings','Review requests, send travel quotes and manage appointments','/mua-bookings'],
+   ['Messages','Chat with your clients','/mua-messages'],
    ['Availability calendar','View bookings and protect unavailable time','/mua-calendar'],
    ['My services','Manage your makeup services and prices','/mua-services'],
    ['Portfolio','Update the looks clients discover','/mua-portfolio'],
