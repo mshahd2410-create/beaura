@@ -198,26 +198,19 @@ body {
   }
 }
 
-/* Keep the Tawk support launcher clear of chat composers on small screens. */
+/* Keep the minimized Tawk launcher compact and out of the way on mobile. */
 @media (max-width: 767px) {
-  iframe[title="chat widget"],
-  iframe[title="Tawk.to"],
-  #tawkchat-minified-container,
-  #tawkchat-container {
-    bottom: 88px !important;
-  }
-}
-
-
-/* Beaura landing-page Tawk launcher: compact, edge-aligned and safe-area aware. */
-@media (max-width: 767px) {
-  iframe[title="chat widget"],
-  iframe[title="Tawk.to"],
   #tawkchat-minified-container {
     right: max(10px, env(safe-area-inset-right)) !important;
     bottom: calc(10px + env(safe-area-inset-bottom)) !important;
     width: 54px !important;
     height: 54px !important;
+  }
+
+  iframe[title="chat widget"],
+  iframe[title="Tawk.to"] {
+    right: max(10px, env(safe-area-inset-right)) !important;
+    bottom: calc(10px + env(safe-area-inset-bottom)) !important;
     max-width: 54px !important;
     max-height: 54px !important;
   }
@@ -226,6 +219,9 @@ body {
     right: max(8px, env(safe-area-inset-right)) !important;
     bottom: calc(8px + env(safe-area-inset-bottom)) !important;
     width: min(360px, calc(100vw - 16px - env(safe-area-inset-right))) !important;
-    max-height: min( min(620px, 78dvh), calc(100dvh - 24px - env(safe-area-inset-bottom))) !important;
+    max-height: min(620px, calc(100dvh - 24px - env(safe-area-inset-bottom))) !important;
   }
 }
+
+
+
