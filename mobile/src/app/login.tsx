@@ -58,29 +58,36 @@ export default function LoginScreen() {
         return;
       }
 
-      // Check whether the account belongs to a client.
-      const { data: client } = await supabase
-        .from('bride_profiles')
-        .select('id')
-        .eq('id', userId)
-        .maybeSingle();
+      // One Supabase account may have both profiles. Respect the last
+      // explicitly selected role; otherwise ask instead of silently choosing client.
+      const [{ data: client }, { data: mua }] = await Promise.all([
+        supabase.from('bride_profiles').select('id').eq('id', userId).maybeSingle(),
+        supabase.from('mua_profiles').select('id').eq('id', userId).maybeSingle(),
+      ]);
 
-      if (client) {
-        router.replace('/explore');
+      const goToRole = async (role: 'client' | 'mua') => {
+        await supabase.auth.updateUser({ data: { beaura_active_role: role } });
+        router.replace(role === 'mua' ? '/mua' : '/explore');
+      };
+
+      if (client && mua) {
+        const savedRole = data.user.user_metadata?.beaura_active_role;
+        if (savedRole === 'mua') {
+          router.replace('/mua');
+          return;
+        }
+        if (savedRole === 'client') {
+          router.replace('/explore');
+          return;
+        }
+        Alert.alert('Choose your Beaura space', 'This email has both a client and a makeup artist profile.', [
+          { text: 'Client', onPress: () => { void goToRole('client'); } },
+          { text: 'Makeup artist', onPress: () => { void goToRole('mua'); } },
+        ]);
         return;
       }
-
-      // Check whether the account belongs to a makeup artist.
-      const { data: mua } = await supabase
-        .from('mua_profiles')
-        .select('id')
-        .eq('id', userId)
-        .maybeSingle();
-
-      if (mua) {
-        router.replace('/mua');
-        return;
-      }
+      if (client) { await goToRole('client'); return; }
+      if (mua) { await goToRole('mua'); return; }
 
       await supabase.auth.signOut();
 
