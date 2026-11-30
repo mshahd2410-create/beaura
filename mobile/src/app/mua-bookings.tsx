@@ -108,6 +108,7 @@ export default function MuaBookingsScreen(){
     {status==='completed'?<Text style={s.detail}>Appointment completed</Text>:null}
     {status.includes('cancelled')?<Text style={s.detail}>Cancelled{b.cancellation_reason?': '+b.cancellation_reason:''}</Text>:null}
     {busy===b.id?<Text style={s.loading}>Updating…</Text>:null}
+    <BookingReschedulePanel booking={b} viewerRole="mua" onChanged={load} />
    </View>;
   }):<View style={s.card}><Text style={s.client}>No bookings in this section</Text></View>}
  </ScrollView>
