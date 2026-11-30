@@ -54,6 +54,8 @@ export default function ExploreScreen() {
   const [category, setCategory] = useState('All');
   const [selectedCity, setSelectedCity] = useState('All');
   const [sortBy, setSortBy] = useState('recommended');
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
   const [availableOn, setAvailableOn] = useState('');
   const [availableMuaIds, setAvailableMuaIds] = useState<string[] | null>(null);
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
@@ -202,9 +204,13 @@ export default function ExploreScreen() {
       const matchesCategory =
         category === 'All' ||
         normalizedServices.includes(normalizeText(category));
+      const prices = artist.mua_services.map((service) => Number(service.price)).filter((value) => Number.isFinite(value) && value > 0);
+      const startingPrice = prices.length ? Math.min(...prices) : null;
+      const matchesMinPrice = minPrice.trim() === '' || (startingPrice !== null && startingPrice >= Number(minPrice));
+      const matchesMaxPrice = maxPrice.trim() === '' || (startingPrice !== null && startingPrice <= Number(maxPrice));
       const matchesAvailability = !availableOn || availableMuaIds === null || availableMuaIds.includes(artist.id);
 
-      return matchesSearch && matchesCity && matchesCategory && matchesAvailability;
+      return matchesSearch && matchesCity && matchesCategory && matchesAvailability && matchesMinPrice && matchesMaxPrice;
     }).sort((a, b) => {
       const price = (artist: Artist) => {
         const values = artist.mua_services.map((service) => Number(service.price)).filter((value) => Number.isFinite(value) && value > 0);
@@ -216,7 +222,7 @@ export default function ExploreScreen() {
       if (sortBy === 'name') return `${a.first_name} ${a.last_name}`.localeCompare(`${b.first_name} ${b.last_name}`);
       return (b.reviewCount || 0) - (a.reviewCount || 0);
     });
-  }, [artists, search, category, selectedCity, sortBy, availableOn, availableMuaIds]);
+  }, [artists, search, category, selectedCity, sortBy, availableOn, availableMuaIds, minPrice, maxPrice]);
 
   async function openArtist(id: string) {
     const { data: { session } } = await supabase.auth.getSession();
@@ -350,6 +356,11 @@ export default function ExploreScreen() {
           <DateTimeField mode="date" value={availableOn} onChange={setAvailableOn} placeholder="Show artists available on..." minimumDate={new Date()} />
           {availabilityLoading ? <Text style={styles.toolHint}>Checking live availability…</Text> : null}
           {availabilityError ? <Text style={styles.availabilityError}>{availabilityError}</Text> : null}
+          <Text style={[styles.filterLabel, { marginTop: 16 }]}>STARTING PRICE (EGP)</Text>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 7 }}>
+            <TextInput value={minPrice} onChangeText={setMinPrice} keyboardType="numeric" placeholder="Minimum" placeholderTextColor="#9A8E9F" style={{ flex: 1, height: 42, borderWidth: 1, borderColor: '#EADFF5', borderRadius: 12, backgroundColor: '#fff', paddingHorizontal: 12, color: '#171018', fontSize: 12 }} />
+            <TextInput value={maxPrice} onChangeText={setMaxPrice} keyboardType="numeric" placeholder="Maximum" placeholderTextColor="#9A8E9F" style={{ flex: 1, height: 42, borderWidth: 1, borderColor: '#EADFF5', borderRadius: 12, backgroundColor: '#fff', paddingHorizontal: 12, color: '#171018', fontSize: 12 }} />
+          </View>
           <Text style={[styles.filterLabel, { marginTop: 16 }]}>SORT BY</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipList}>
             {[
@@ -408,6 +419,8 @@ export default function ExploreScreen() {
                 setCategory('All');
                 setSelectedCity('All');
                 setAvailableOn('');
+                setMinPrice('');
+                setMaxPrice('');
                 setSortBy('recommended');
               }}
             >
