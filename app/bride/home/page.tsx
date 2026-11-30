@@ -7,7 +7,6 @@ import { motion } from "framer-motion";
 import SupportHelpButton from "@/components/support/SupportHelpButton";
 import { supabase } from "@/lib/supabaseClient";
 import MuaCard from "@/components/MuaCard";
-import BrideWeddingHub from "@/components/bride/BrideWeddingHub";
 
 const SERVICE_SECTIONS = [
   {
@@ -317,7 +316,6 @@ export default function BrideHome() {
           </div>
         </motion.section>
 
-        <BrideWeddingHub />
 
         <div className="mt-6 overflow-hidden rounded-full bg-[#171018] py-3 text-xs uppercase tracking-[0.18em] text-white">
           <div className="beaura-marquee flex w-max gap-10 whitespace-nowrap">
