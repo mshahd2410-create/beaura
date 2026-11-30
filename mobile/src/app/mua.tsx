@@ -27,6 +27,7 @@ export default function MuaDashboardScreen(){
  useFocusEffect(useCallback(()=>{void load();},[load]));
  if(loading)return <SafeAreaView style={s.screen}><ActivityIndicator color="#A855F7" style={{flex:1}}/></SafeAreaView>;
  const name=profile?.first_name||'Artist';
+ async function switchToClient(){const{data:{user}}=await supabase.auth.getUser();if(!user)return;const{data:client}=await supabase.from('bride_profiles').select('id').eq('id',user.id).maybeSingle();if(!client){setError('This account does not have a client profile.');return;}await supabase.auth.updateUser({data:{beaura_active_role:'bride'}});router.replace('/client');}
  return <SafeAreaView style={s.screen}><ScrollView contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>{setRefreshing(true);void load();}} tintColor="#A855F7"/>}>
   <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center"}}><Text style={s.logo}>Beaura<Text style={{color:"#A855F7"}}>.</Text></Text><Pressable onPress={()=>router.push("/notifications")} style={{width:42,height:42,borderRadius:21,backgroundColor:"#F7EFFF",alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:19}}>🔔</Text></Pressable></View>
   <Text style={s.eyebrow}>MAKEUP ARTIST SPACE</Text>
@@ -54,6 +55,7 @@ export default function MuaDashboardScreen(){
    ['Help & support','Get help and contact Beaura','/help'],
    ['Terms & privacy','Review Beaura policies','/terms'],
   ].map(([title,desc,path])=><Pressable key={path} style={s.linkCard} onPress={()=>router.push(path as any)}><View style={{flex:1}}><Text style={s.linkTitle}>{title}</Text><Text style={s.linkDesc}>{desc}</Text></View><Text style={s.arrow}>›</Text></Pressable>)}
+  <Pressable style={s.switchRole} onPress={()=>void switchToClient()}><Text style={s.switchRoleText}>Switch to client space</Text></Pressable>
   <Pressable style={s.logout} onPress={async()=>{await supabase.auth.signOut();router.replace('/home');}}><Text style={s.logoutText}>Sign out</Text></Pressable>
  </ScrollView></SafeAreaView>;
 }
