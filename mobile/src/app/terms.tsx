@@ -1,4 +1,4 @@
-import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, Linking } from 'react-native';
+import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 export default function TermsScreen(){const router=useRouter();return <SafeAreaView style={s.screen}><ScrollView contentContainerStyle={s.content}><Pressable onPress={()=>router.back()}><Text style={s.back}>← Back</Text></Pressable><Text style={s.eyebrow}>BEAURA POLICIES</Text><Text style={s.title}>Terms & conditions</Text><Text style={s.sub}>These key points summarize how Beaura works. The full current terms on the Beaura website remain the authoritative version.</Text>
 {[
@@ -13,4 +13,4 @@ export default function TermsScreen(){const router=useRouter();return <SafeAreaV
 <Pressable style={s.button} onPress={()=>void Linking.openURL('https://beaura.eg/terms')}><Text style={s.buttonText}>Read full terms on Beaura website</Text></Pressable>
 </ScrollView></SafeAreaView>}
 function ReactSection({title,body}:{title:string;body:string}){return <><Text style={s.heading}>{title}</Text><Text style={s.body}>{body}</Text></>}
-const s=StyleSheet.create({screen:{flex:1,backgroundColor:'#FAF8FF'},content:{padding:21,paddingBottom:45},back:{fontSize:12,color:'#8B50A9',marginBottom:24},eyebrow:{fontSize:10,letterSpacing:1.7,color:'#8B50A9',fontWeight:'700'},title:{fontSize:30,fontWeight:'800',color:'#171018',marginTop:8},sub:{fontSize:13,color:'#6F6077',lineHeight:21,marginTop:8,marginBottom:18},heading:{fontSize:16,fontWeight:'800',color:'#171018',marginTop:18,marginBottom:6},body:{fontSize:12,color:'#6F6077',lineHeight:20},button:{backgroundColor:'#171018',borderRadius:14,padding:16,alignItems:'center',marginTop:25},buttonText:{fontSize:12,fontWeight:'700',color:'#fff'}});
+const s=StyleSheet.create({screen:{flex:1,backgroundColor:'#FAF8FF'},content:{padding:21,paddingBottom:45},back:{fontSize:12,color:'#8B50A9',marginBottom:24},eyebrow:{fontSize:10,letterSpacing:1.7,color:'#8B50A9',fontWeight:'700'},title:{fontSize:30,fontWeight:'800',color:'#171018',marginTop:8},sub:{fontSize:13,color:'#6F6077',lineHeight:21,marginTop:8,marginBottom:18},heading:{fontSize:16,fontWeight:'800',color:'#171018',marginTop:18,marginBottom:6},body:{fontSize:12,color:'#6F6077',lineHeight:20}});
