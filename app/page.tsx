@@ -64,7 +64,7 @@ export default function HomePage() {
                 <Link href="/about" className="rounded-xl px-3 py-3 hover:bg-[#f7efff]">About Beaura</Link>
               </nav>
             </details>
-            <Link href="/login" className="order-1 hidden rounded-full px-2.5 py-2.5 text-xs text-[#171018] transition hover:bg-[#f1e5ff] sm:inline-flex sm:px-4 sm:text-sm">Log in</Link>
+            <Link href="/login" className="order-1 hidden rounded-full px-2.5 py-2.5 text-xs text-[#171018] transition hover:bg-[#f1e5ff] md:inline-flex md:px-4 md:text-sm">Log in</Link>
             <Link href="/register" className="order-2 whitespace-nowrap rounded-full bg-[#171018] px-3.5 py-2.5 text-[11px] text-white transition hover:bg-purple-700 sm:px-5 sm:text-sm">Create account</Link>
           </div>
         </div>
