@@ -66,9 +66,9 @@ export default function LoginScreen() {
         .maybeSingle();
 
       if (client) {
-  router.replace('/explore');
-  return;
-}
+        router.replace('/client');
+        return;
+      }
 
       // Check whether the account belongs to a makeup artist.
       const { data: mua } = await supabase
