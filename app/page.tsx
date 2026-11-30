@@ -42,7 +42,7 @@ export default function HomePage() {
       </div>
 
       <header className="sticky top-0 z-50 border-b border-[#eadff5] bg-[#fffafc]/95 backdrop-blur-xl">
-        <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-2 px-3 sm:h-[76px] sm:px-8">
+        <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-2 px-4 sm:h-[76px] sm:px-8">
           <Link href="/" className="shrink-0 text-[2rem] font-light tracking-[-0.09em] text-[#171018] sm:text-4xl">Beaura<span className="text-purple-600">.</span></Link>
           <nav aria-label="Main navigation" className="hidden items-center gap-8 text-sm text-[#6f6077] md:flex">
             <a href="#artists" className="transition hover:text-purple-700">Makeup artists</a>
@@ -51,7 +51,7 @@ export default function HomePage() {
             <a href="#how-it-works" className="transition hover:text-purple-700">How it works</a>
             <Link href="/about" className="transition hover:text-purple-700">About Beaura</Link>
           </nav>
-          <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <details className="relative md:hidden">
               <summary aria-label="Open navigation menu" className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full border border-[#eadff5] text-xl text-[#171018] focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-600">
                 <span aria-hidden="true">☰</span>
@@ -64,8 +64,8 @@ export default function HomePage() {
                 <Link href="/about" className="rounded-xl px-3 py-3 hover:bg-[#f7efff]">About Beaura</Link>
               </nav>
             </details>
-            <Link href="/login" className="rounded-full px-2.5 py-2.5 text-xs text-[#171018] transition hover:bg-[#f1e5ff] sm:px-4 sm:text-sm">Log in</Link>
-            <Link href="/register" className="rounded-full bg-[#171018] px-3 py-2.5 text-xs text-white transition hover:bg-purple-700 sm:px-5 sm:text-sm">Create account</Link>
+            <Link href="/login" className="hidden rounded-full px-2.5 py-2.5 text-xs text-[#171018] transition hover:bg-[#f1e5ff] sm:inline-flex sm:px-4 sm:text-sm">Log in</Link>
+            <Link href="/register" className="whitespace-nowrap rounded-full bg-[#171018] px-3.5 py-2.5 text-[11px] text-white transition hover:bg-purple-700 sm:px-5 sm:text-sm">Create account</Link>
           </div>
         </div>
       </header>
@@ -77,11 +77,11 @@ export default function HomePage() {
         <div className="relative mx-auto grid max-w-7xl min-w-0 items-center gap-8 sm:gap-12 lg:grid-cols-[1fr_0.9fr]">
           <div>
             <p className="mb-5 w-fit rounded-full border border-[#eadff5] bg-white px-5 py-2 text-xs uppercase tracking-[0.22em] text-purple-700">
-              A softer way to find your artist
+              Your makeup artist search, in one place
             </p>
 
-            <h1 className="max-w-4xl text-[clamp(2.8rem,10vw,7.5rem)] font-light leading-[0.9] tracking-[-0.075em] sm:leading-[0.84] md:tracking-[-0.09em]">
-              Your next glam crush is closer than you think.
+            <h1 className="max-w-4xl text-[clamp(2.8rem,10vw,7.5rem)] font-light leading-[0.9] tracking-[-0.055em] sm:leading-[0.84] md:tracking-[-0.065em]">
+              Find the makeup artist you actually want.
             </h1>
 
             <p className="mt-8 max-w-xl text-lg leading-8 text-[#655968]">
@@ -107,13 +107,13 @@ export default function HomePage() {
 
             <div className="mt-10 flex flex-wrap gap-3 text-xs uppercase tracking-[0.16em] text-[#7a6b82]">
               <span className="rounded-full bg-white px-4 py-2">
-                Save favorites
+                Keep your shortlist
               </span>
               <span className="rounded-full bg-white px-4 py-2">
-                Compare styles
+                See their work
               </span>
               <span className="rounded-full bg-white px-4 py-2">
-                Book calmer
+                Request a booking
               </span>
             </div>
           </div>
@@ -197,11 +197,11 @@ export default function HomePage() {
         <div className="mx-auto max-w-7xl">
           <div className="mb-10 flex min-w-0 flex-col justify-between gap-6 md:flex-row md:items-end">
             <div>
-              <p className="text-xs uppercase tracking-[0.22em] text-purple-700">Find your makeup artist</p>
-              <h2 className="mt-4 max-w-3xl text-[clamp(2.5rem,7vw,4.5rem)] font-light leading-[0.95] tracking-[-0.075em]">Meet artists. See their work. Find your match.</h2>
-              <p className="mt-5 max-w-2xl text-sm leading-7 text-[#6f6077]">Explore makeup artists in Egypt, view their portfolios, compare services and prices, and choose who feels right for your occasion.</p>
+              <p className="text-xs uppercase tracking-[0.22em] text-purple-700">Makeup artists on Beaura</p>
+              <h2 className="mt-4 max-w-3xl text-[clamp(2.5rem,7vw,4.5rem)] font-light leading-[0.95] tracking-[-0.075em]">Take a look at the artists.</h2>
+              <p className="mt-5 max-w-2xl text-sm leading-7 text-[#6f6077]">See each artist’s makeup work, the areas they cover and the services they offer before you decide who to contact.</p>
             </div>
-            <Link href="/bride/home" className="inline-flex w-fit items-center gap-3 rounded-full bg-[#171018] px-6 py-3.5 text-sm text-white transition hover:bg-purple-700">Browse all artists <span aria-hidden="true">↗</span></Link>
+            <Link href="/bride/home" className="inline-flex w-fit items-center gap-3 rounded-full bg-[#171018] px-6 py-3.5 text-sm text-white transition hover:bg-purple-700">Browse all artists <svg aria-hidden="true" viewBox="0 0 16 16" className="h-4 w-4 text-purple-300" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M3 13 13 3M5 3h8v8" /></svg></Link>
           </div>
           <TopBookedArtists />
         </div>
@@ -212,9 +212,9 @@ export default function HomePage() {
       <section id="occasions" className="scroll-mt-28 bg-[#f1e5ff] px-5 py-24 sm:px-8">
         <div className="mx-auto max-w-7xl">
           <div className="mb-12 max-w-2xl">
-            <p className="text-xs uppercase tracking-[0.22em] text-purple-700">Makeup for every occasion</p>
-            <h2 className="mt-4 text-[clamp(2.4rem,7vw,3.75rem)] font-light leading-[0.95] tracking-[-0.075em]">What are you getting ready for?</h2>
-            <p className="mt-5 text-sm leading-7 text-[#655968]">Choose the occasion and explore artists who offer the service you need.</p>
+            <p className="text-xs uppercase tracking-[0.22em] text-purple-700">Choose your occasion</p>
+            <h2 className="mt-4 text-[clamp(2.4rem,7vw,3.75rem)] font-light leading-[0.95] tracking-[-0.075em]">What’s the occasion?</h2>
+            <p className="mt-5 text-sm leading-7 text-[#655968]">Wedding, engagement, a night out or a shoot — start with the look you need.</p>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             {[
@@ -223,15 +223,15 @@ export default function HomePage() {
               {title:"Soirée makeup",desc:"For parties, dinners and celebrations.",image:"/Landing/soiree.jpg"},
               {title:"Photoshoot makeup",desc:"For professional photos and special shoots.",image:"/Landing/photoshoot.jpg"}
             ].map((item,index)=>(
-              <Link key={item.title} href="/bride/home" className="group overflow-hidden rounded-2xl border border-white/80 bg-white p-2 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl sm:rounded-[2rem] sm:p-3">
+              <Link key={item.title} href="/bride/home" className="group flex h-full flex-col overflow-hidden rounded-2xl border border-white/80 bg-white p-2 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl sm:rounded-[2rem] sm:p-3">
                 <div className="relative overflow-hidden rounded-[1.5rem]">
                   <img src={item.image} alt={item.title} className="h-36 w-full object-cover transition duration-700 group-hover:scale-105 sm:h-64"/>
                   <span className="absolute left-4 top-4 rounded-full bg-white/95 px-3 py-1.5 text-[10px] uppercase tracking-[0.16em] text-purple-700">0{index+1}</span>
                 </div>
-                <div className="px-1.5 pb-2 pt-3 sm:px-3 sm:pb-4 sm:pt-5">
+                <div className="flex min-h-[116px] flex-col px-1.5 pb-2 pt-3 sm:min-h-[154px] sm:px-3 sm:pb-4 sm:pt-5">
                   <h3 className="text-sm font-medium leading-tight tracking-[-0.03em] text-[#171018] sm:text-2xl sm:font-light sm:tracking-[-0.045em]">{item.title}</h3>
-                  <p className="mt-1 min-h-0 text-[10px] leading-4 text-[#6f6077] sm:mt-2 sm:min-h-12 sm:text-sm sm:leading-6">{item.desc}</p>
-                  <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-medium text-purple-700 sm:mt-4 sm:gap-2 sm:text-sm">Explore artists <span aria-hidden="true">↗</span></span>
+                  <p className="mt-2 flex-1 text-[10px] leading-4 text-[#6f6077] sm:text-sm sm:leading-6">{item.desc}</p>
+                  <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-medium text-purple-700 sm:mt-4 sm:gap-2 sm:text-sm">Explore artists <svg aria-hidden="true" viewBox="0 0 16 16" className="h-3.5 w-3.5 text-purple-700" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M3 13 13 3M5 3h8v8" /></svg></span>
                 </div>
               </Link>
             ))}
@@ -242,9 +242,9 @@ export default function HomePage() {
       <section id="how-it-works" className="scroll-mt-28 px-5 py-24 sm:px-8">
         <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
           <div>
-            <p className="text-xs uppercase tracking-[0.22em] text-purple-700">Simple from start to finish</p>
-            <h2 className="mt-4 text-[clamp(2.4rem,7vw,3.75rem)] font-light leading-[0.95] tracking-[-0.075em]">Booking your makeup artist should be easy.</h2>
-            <p className="mt-6 max-w-lg text-sm leading-7 text-[#6f6077]">Everything you need to choose an artist and send your request is organised in one place.</p>
+            <p className="text-xs uppercase tracking-[0.22em] text-purple-700">How booking works</p>
+            <h2 className="mt-4 text-[clamp(2.4rem,7vw,3.75rem)] font-light leading-[0.95] tracking-[-0.075em]">From browsing to booking request.</h2>
+            <p className="mt-6 max-w-lg text-sm leading-7 text-[#6f6077]">Compare the portfolios and service details, choose a date, then send your request through Beaura.</p>
             <Link href="/bride/home" className="mt-8 inline-flex rounded-full border border-[#d9cbe6] bg-white px-6 py-3.5 text-sm text-[#171018] transition hover:border-purple-400 hover:text-purple-700">Start exploring</Link>
           </div>
           <div className="space-y-3">
@@ -285,8 +285,8 @@ export default function HomePage() {
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-8 rounded-[2rem] bg-[#f1e5ff] px-7 py-12 text-center md:flex-row md:text-left lg:px-14">
           <div>
             <p className="text-xs uppercase tracking-[0.22em] text-purple-700">Your next step</p>
-            <h2 className="mt-3 text-4xl font-light tracking-[-0.06em] md:text-5xl">Ready to find your makeup artist?</h2>
-            <p className="mt-3 text-sm leading-6 text-[#655968]">Browse artists and choose the one who fits your style, occasion and budget.</p>
+            <h2 className="mt-3 text-4xl font-light tracking-[-0.06em] md:text-5xl">Found someone whose work you love?</h2>
+            <p className="mt-3 text-sm leading-6 text-[#655968]">Take a closer look at their profile and send a booking request when you’re ready.</p>
           </div>
           <Link href="/bride/home" className="shrink-0 rounded-full bg-[#171018] px-8 py-4 text-sm text-white transition hover:bg-purple-700">Find an artist</Link>
         </div>
@@ -295,7 +295,7 @@ export default function HomePage() {
       <footer className="border-t border-[#eadff5] bg-white px-5 py-12 sm:px-8">
         <div className="mx-auto max-w-7xl">
           <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr]">
-            <div><Link href="/" className="text-4xl font-light tracking-[-0.09em]">Beaura<span className="text-purple-600">.</span></Link><p className="mt-4 max-w-sm text-sm leading-7 text-[#6f6077]">A simpler way to discover makeup artists and organise your beauty bookings.</p></div>
+            <div><Link href="/" className="text-4xl font-light tracking-[-0.09em]">Beaura<span className="text-purple-600">.</span></Link><p className="mt-4 max-w-sm text-sm leading-7 text-[#6f6077]">Discover makeup artists, compare their work and keep your booking details together.</p></div>
             <div><p className="text-xs uppercase tracking-[0.18em] text-purple-700">Explore</p><div className="mt-4 flex flex-col gap-3 text-sm text-[#6f6077]"><a href="#artists" className="hover:text-purple-700">Makeup artists</a><a href="#occasions" className="hover:text-purple-700">Services</a><a href="#how-it-works" className="hover:text-purple-700">How it works</a><Link href="/register/mua" className="hover:text-purple-700">Join as an artist</Link></div></div>
             <div><p className="text-xs uppercase tracking-[0.18em] text-purple-700">Beaura</p><div className="mt-4 flex flex-col gap-3 text-sm text-[#6f6077]"><Link href="/about" className="hover:text-purple-700">About us</Link><Link href="/contact" className="hover:text-purple-700">Contact</Link><Link href="/faqs" className="hover:text-purple-700">FAQs</Link><Link href="/privacy" className="hover:text-purple-700">Privacy</Link><Link href="/terms" className="hover:text-purple-700">Terms</Link></div></div>
           </div>
