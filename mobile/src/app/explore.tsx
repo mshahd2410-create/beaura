@@ -14,6 +14,7 @@ import {
   View,
 } from 'react-native';
 import { supabase } from '@/lib/supabase';
+import { BottomNav } from './client';
 
 type Service = {
   name: string;
@@ -178,7 +179,7 @@ export default function ExploreScreen() {
     });
   }, [artists, search, category, selectedCity]);
 
-  function getStartingPrice(artist: Artist) {
+  async function openArtist(id: string) {\n    const { data: { session } } = await supabase.auth.getSession();\n    if (!session) { router.push('/login'); return; }\n    router.push(`/artist/${id}`);\n  }\n\n  function getStartingPrice(artist: Artist) {
     const prices = artist.mua_services
       .map((service) => Number(service.price))
       .filter((price) => Number.isFinite(price) && price > 0);
@@ -198,7 +199,7 @@ export default function ExploreScreen() {
 
         <Pressable
           style={styles.profileButton}
-          onPress={() => router.push('/login')}
+          onPress={() => router.push('/profile')}
         >
           <Text style={styles.profileIcon}>♡</Text>
         </Pressable>
