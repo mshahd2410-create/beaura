@@ -34,6 +34,10 @@ export default function BookingsScreen() {
   const [rescheduleBooking, setRescheduleBooking] = useState<Booking | null>(null);
   const [newDate, setNewDate] = useState('');
   const [newTime, setNewTime] = useState('');
+  const [reviewBooking, setReviewBooking] = useState<Booking | null>(null);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewText, setReviewText] = useState('');
+  const [reviewedIds, setReviewedIds] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
@@ -47,6 +51,8 @@ export default function BookingsScreen() {
       muaIds.length ? supabase.from('mua_profiles').select('id,first_name,last_name').in('id', muaIds) : Promise.resolve({ data: [] as any[] }),
       serviceIds.length ? supabase.from('mua_services').select('id,name,duration_minutes').in('id', serviceIds) : Promise.resolve({ data: [] as any[] }),
     ]);
+    const { data: existingReviews } = await supabase.from('mua_reviews').select('booking_id').eq('bride_id', user.id).not('booking_id', 'is', null);
+    setReviewedIds((existingReviews || []).map((r: any) => r.booking_id));
     setRows(bookings.map((b: any) => ({
       ...b,
       mua: muas.data?.find((m: any) => m.id === b.mua_id) || null,
@@ -124,6 +130,15 @@ export default function BookingsScreen() {
     await load(); setBusyId('');
   }
 
+  async function submitReview() {
+    if (!reviewBooking) return;
+    setBusyId(reviewBooking.id); setError('');
+    const { error: reviewError } = await supabase.rpc('submit_mua_booking_review', { p_booking_id: reviewBooking.id, p_rating: reviewRating, p_review_text: reviewText.trim() || null });
+    if (reviewError) setError(reviewError.message);
+    else { setReviewedIds(old => [...old, reviewBooking.id]); setReviewBooking(null); setReviewText(''); setReviewRating(5); }
+    await load(); setBusyId('');
+  }
+
   async function sendReschedule() {
     if (!rescheduleBooking || !newDate || !newTime) { setError('Choose a new date and time.'); return; }
     setBusyId(rescheduleBooking.id);
@@ -182,6 +197,8 @@ export default function BookingsScreen() {
               <Text style={s.detail}>Booking reference: {b.booking_reference || b.id.slice(0,8)}</Text>
               {canReschedule ? <Pressable style={s.secondary} onPress={() => { setRescheduleBooking(b); setNewDate(b.booking_date || ''); setNewTime(b.booking_time?.slice(0,5) || ''); }}><Text style={s.secondaryText}>Request new date or time</Text></Pressable> : null}
               {canComplete ? <Pressable style={s.secondary} onPress={() => completeBooking(b)}><Text style={s.secondaryText}>Confirm appointment completed</Text></Pressable> : null}
+              {status === 'completed' && !reviewedIds.includes(b.id) ? <Pressable style={s.primary} onPress={() => { setReviewBooking(b); setReviewRating(5); setReviewText(''); }}><Text style={s.primaryText}>Rate your makeup artist</Text></Pressable> : null}
+              {status === 'completed' && reviewedIds.includes(b.id) ? <Text style={s.detail}>You have reviewed this artist for this booking.</Text> : null}
               {!['cancelled','completed'].includes(status) ? <Pressable style={s.secondary} onPress={() => { setIssueBooking(b); setIssueReason(''); }}><Text style={s.secondaryText}>Report a problem</Text></Pressable> : null}
               {canCancel ? <Pressable style={s.danger} disabled={busyId === b.id} onPress={() => cancelBooking(b)}><Text style={s.dangerText}>{busyId === b.id ? 'Please wait…' : 'Cancel booking'}</Text></Pressable> : null}
               <BookingReschedulePanel booking={b} viewerRole="bride" onChanged={load} />
@@ -193,6 +210,15 @@ export default function BookingsScreen() {
 
       <Modal visible={!!issueBooking} transparent animationType="slide" onRequestClose={() => setIssueBooking(null)}>
         <View style={s.modalBackdrop}><View style={s.modal}><Text style={s.modalTitle}>Report a problem</Text><Text style={s.sub}>Tell Beaura what happened with this appointment.</Text><TextInput multiline value={issueReason} onChangeText={setIssueReason} style={s.textArea} placeholder="Describe the issue…" placeholderTextColor="#A99EAE" /><Pressable style={s.primary} onPress={() => void submitIssue()}><Text style={s.primaryText}>Submit report</Text></Pressable><Pressable onPress={() => setIssueBooking(null)} style={s.modalCancel}><Text style={s.secondaryText}>Go back</Text></Pressable></View></View>
+      </Modal>
+
+      <Modal visible={!!reviewBooking} transparent animationType="slide" onRequestClose={() => setReviewBooking(null)}>
+        <View style={s.modalBackdrop}><View style={s.modal}><Text style={s.modalTitle}>Rate your experience</Text><Text style={s.sub}>Your feedback helps other clients discover great artists.</Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, marginVertical: 16 }}>{[1,2,3,4,5].map(n => <Pressable key={n} onPress={() => setReviewRating(n)}><Text style={{ fontSize: 32, color: n <= reviewRating ? '#C49A45' : '#D8D1DC' }}>★</Text></Pressable>)}</View>
+          <TextInput multiline maxLength={1000} value={reviewText} onChangeText={setReviewText} style={s.textArea} placeholder="Share a few words about your experience (optional)…" placeholderTextColor="#A99EAE" />
+          <Pressable style={s.primary} disabled={busyId === reviewBooking?.id} onPress={() => void submitReview()}><Text style={s.primaryText}>{busyId === reviewBooking?.id ? 'Submitting…' : 'Submit review'}</Text></Pressable>
+          <Pressable onPress={() => setReviewBooking(null)} style={s.modalCancel}><Text style={s.secondaryText}>Not now</Text></Pressable>
+        </View></View>
       </Modal>
 
       <Modal visible={!!rescheduleBooking} transparent animationType="slide" onRequestClose={() => setRescheduleBooking(null)}>
