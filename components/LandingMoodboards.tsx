@@ -544,15 +544,15 @@ const images = [
 
 export default function LandingMoodboards() {
   return (
-    <section id="moodboards" className="bg-[#fffafc] px-5 py-20 sm:px-8">
-      <div className="mx-auto max-w-7xl">
-        <div className="mb-9 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+    <section id="moodboards" className="bg-[#f8f6fa] px-5 py-16 sm:px-8 sm:py-20 lg:px-12">
+      <div className="mx-auto max-w-[1360px]">
+        <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end sm:mb-10">
           <div>
-            <p className="text-xs uppercase tracking-[0.22em] text-purple-700">The Beaura inspiration feed</p>
-            <h2 className="mt-4 max-w-3xl text-3xl font-light leading-tight tracking-[-0.055em] sm:text-4xl md:text-5xl">A little inspiration for your next look.</h2>
-            <p className="mt-5 max-w-2xl text-sm leading-7 text-[#6f6077]">Beauty, hair, outfits and all the details worth saving — all in one place.</p>
+            <p className="text-xs uppercase tracking-[0.22em] text-purple-700">Inspiration</p>
+            <h2 className="mt-3 max-w-3xl font-serif text-[clamp(2.2rem,5vw,3.8rem)] font-normal leading-[1.05] tracking-[-0.04em] text-[#261b31]">Looks worth saving.</h2>
+            <p className="mt-5 max-w-2xl text-sm leading-7 text-[#6f6077]">Browse ideas for your next occasion and save the looks you love.</p>
           </div>
-          <Link href="/inspiration" className="inline-flex w-fit shrink-0 rounded-full bg-[#171018] px-6 py-3.5 text-sm text-white transition hover:bg-purple-700">Explore all inspiration ↗</Link>
+          <Link href="/inspiration" className="inline-flex w-fit shrink-0 items-center border-b border-[#8056c7] pb-2 text-[13px] font-semibold text-[#34283d] transition hover:text-[#8056c7]">Explore all inspiration ↗</Link>
         </div>
         <InspirationGallery images={images.slice(0, 8)} />
       </div>
