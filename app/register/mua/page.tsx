@@ -243,6 +243,10 @@ const path = `${user.id}/${uniqueName}-${file.name}`;
       });
     }
 
+    trackMetaEvent("CompleteRegistration", {
+      content_name: "Makeup artist registration",
+      registration_type: "makeup_artist",
+    });
     router.push("/dashboard/mua");
   };
 
