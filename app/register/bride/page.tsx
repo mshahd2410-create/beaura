@@ -131,6 +131,10 @@ export default function RegisterClient() {
       return;
     }
 
+    trackMetaEvent("CompleteRegistration", {
+      content_name: "Client registration",
+      registration_type: "client",
+    });
     router.replace("/bride/home");
   };
 
