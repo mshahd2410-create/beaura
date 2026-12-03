@@ -178,6 +178,40 @@ export default function MuaProfilePage() {
       portfolio,
       services,
     });
+
+    // Record one privacy-minimized profile visit per browser session.
+    try {
+      const visitorKey = "beaura_referral_visitor_id";
+      const sessionKey = "beaura_referral_session_id";
+      const getId = (key: string) => {
+        let value = localStorage.getItem(key);
+        if (!value) {
+          value = crypto.randomUUID();
+          localStorage.setItem(key, value);
+        }
+        return value;
+      };
+      const visitorId = getId(visitorKey);
+      const sessionId = getId(sessionKey);
+      const referralMuaId = new URLSearchParams(window.location.search).get("ref");
+      const isReferral = referralMuaId === id;
+      if (isReferral) {
+        localStorage.setItem("beaura_pending_referral", JSON.stringify({
+          muaId: id,
+          visitorId,
+          createdAt: Date.now(),
+        }));
+      }
+      await supabase.rpc("record_mua_profile_visit", {
+        p_mua_id: id,
+        p_visitor_id: visitorId,
+        p_session_id: sessionId,
+        p_referral_mua_id: isReferral ? id : null,
+      });
+    } catch (referralError) {
+      console.warn("Could not record profile visit:", referralError);
+    }
+
     trackMetaEvent("ViewContent", {
       content_name: "Makeup artist profile",
       content_type: "product",
