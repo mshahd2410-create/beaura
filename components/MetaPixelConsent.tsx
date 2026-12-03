@@ -9,10 +9,18 @@ const META_PIXEL_SCRIPT_ID = "beaura-meta-pixel-script";
 const CONSENT_KEY = "beaura_marketing_cookie_consent";
 type Consent = "accepted" | "rejected" | null;
 
+type MetaFbq = ((...args: unknown[]) => void) & {
+  callMethod?: (...args: unknown[]) => void;
+  queue?: unknown[][];
+  push?: (...args: unknown[]) => void;
+  loaded?: boolean;
+  version?: string;
+};
+
 declare global {
   interface Window {
-    fbq?: (...args: unknown[]) => void;
-    _fbq?: (...args: unknown[]) => void;
+    fbq?: MetaFbq;
+    _fbq?: MetaFbq;
   }
 }
 
@@ -39,16 +47,9 @@ export default function MetaPixelConsent() {
 
     if (!initialized.current) {
       if (!window.fbq) {
-        const fbq = function (...args: unknown[]) {
-          const callable = fbq as typeof fbq & { callMethod?: (...args: unknown[]) => void; queue?: unknown[][] };
-          if (callable.callMethod) callable.callMethod(...args);
-          else (callable.queue ??= []).push(args);
-        } as typeof window.fbq & {
-          callMethod?: (...args: unknown[]) => void;
-          queue?: unknown[][];
-          push?: (...args: unknown[]) => void;
-          loaded?: boolean;
-          version?: string;
+        const fbq: MetaFbq = (...args: unknown[]) => {
+          if (fbq.callMethod) fbq.callMethod(...args);
+          else (fbq.queue ??= []).push(args);
         };
         fbq.queue = [];
         fbq.push = fbq;
