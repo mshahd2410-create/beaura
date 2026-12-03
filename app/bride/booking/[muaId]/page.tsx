@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
+import { trackMetaEventOnce } from "@/lib/metaPixel";
 import { createNotification } from "@/lib/createNotification";
 import { notifyBookingWhatsApp } from "@/lib/notifyWhatsApp";
 import GoogleLocationPicker from "@/components/GoogleLocationPicker";
@@ -752,6 +753,11 @@ export default function BookingPage() {
       }
 
       setCreatedBooking(bookingRow);
+
+      trackMetaEventOnce("InitiateCheckout", `checkout_${bookingRow.id}`, {
+        value: Number(servicePrice),
+        currency: "EGP",
+      });
 
       // Notify the artist in-app as soon as the booking is created.
       const bookingNotice = await createNotification({
