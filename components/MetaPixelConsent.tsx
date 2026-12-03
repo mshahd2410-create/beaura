@@ -17,14 +17,6 @@ type MetaFbq = ((...args: unknown[]) => void) & {
   version?: string;
 };
 
-declare global {
-  interface Window {
-    fbq?: MetaFbq;
-    _fbq?: MetaFbq;
-    __beauraMetaEvents?: Array<{ event: string; params?: Record<string, string | number | boolean> }>;
-  }
-}
-
 export default function MetaPixelConsent() {
   const pathname = usePathname();
   const [consent, setConsent] = useState<Consent>(null);
