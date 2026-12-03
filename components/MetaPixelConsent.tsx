@@ -93,6 +93,7 @@ export default function MetaPixelConsent() {
   function saveConsent(value: Exclude<Consent, null>) {
     window.localStorage.setItem(CONSENT_KEY, value);
     setConsent(value);
+    window.dispatchEvent(new Event("beaura:meta-consent-changed"));
     setPreferencesOpen(false);
     if (value === "rejected") {
       setPixelReady(false);
