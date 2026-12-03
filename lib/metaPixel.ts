@@ -5,6 +5,7 @@ type MetaEventParams = Record<string, string | number | boolean>;
 declare global {
   interface Window {
     fbq?: (...args: unknown[]) => void;
+    _fbq?: (...args: unknown[]) => void;
     __beauraMetaEvents?: Array<{ event: string; params?: MetaEventParams }>;
   }
 }
