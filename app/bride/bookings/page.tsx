@@ -213,7 +213,7 @@ export default function BrideBookings() {
       if (!depositApproved && !fullyPaid) return;
 
       const value = depositApproved
-        ? Number(booking.deposit_amount ?? booking.deposit ?? booking.financials?.bride_deposit_amount ?? 0)
+        ? Number(booking.deposit ?? booking.financials?.bride_deposit_amount ?? 0)
         : Number(booking.total_price ?? 0);
       if (value <= 0) return;
 
