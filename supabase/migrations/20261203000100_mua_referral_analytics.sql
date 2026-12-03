@@ -71,7 +71,7 @@ begin
     mua_id, visitor_id, session_id, is_referral_visit
   )
   values (
-    p_mua_id, p_visitor_id, p_session_id, p_referral_mua_id = p_mua_id
+    p_mua_id, p_visitor_id, p_session_id, coalesce(p_referral_mua_id = p_mua_id, false)
   )
   on conflict (mua_id, session_id) do update
     set is_referral_visit = public.mua_profile_visits.is_referral_visit or excluded.is_referral_visit;
