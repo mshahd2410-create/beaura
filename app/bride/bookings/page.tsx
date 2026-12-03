@@ -183,7 +183,6 @@ export default function BrideBookings() {
         [
           booking.payment_proof_status || "",
           booking.card_paid ? "card_paid" : "",
-          booking.wallet_charged ? "wallet_charged" : "",
           booking.payment_status || "",
         ].join("|"),
       ])
@@ -205,14 +204,13 @@ export default function BrideBookings() {
       const depositApproved =
         booking.payment_proof_status === "approved" &&
         !previousState.includes("approved");
-      const cardOrWalletPaid =
-        (booking.card_paid === true || booking.wallet_charged === true ||
+      const fullyPaid =
+        (booking.card_paid === true ||
           String(booking.payment_status || "").toLowerCase() === "paid") &&
         !previousState.includes("card_paid") &&
-        !previousState.includes("wallet_charged") &&
         !previousState.toLowerCase().includes("|paid");
 
-      if (!depositApproved && !cardOrWalletPaid) return;
+      if (!depositApproved && !fullyPaid) return;
 
       const value = depositApproved
         ? Number(booking.deposit_amount ?? booking.deposit ?? booking.financials?.bride_deposit_amount ?? 0)
