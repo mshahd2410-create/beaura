@@ -21,6 +21,7 @@ declare global {
   interface Window {
     fbq?: MetaFbq;
     _fbq?: MetaFbq;
+    __beauraMetaEvents?: Array<{ event: string; params?: Record<string, string | number | boolean> }>;
   }
 }
 
@@ -60,6 +61,9 @@ export default function MetaPixelConsent() {
       }
 
       window.fbq("init", META_PIXEL_ID);
+      const queuedEvents = window.__beauraMetaEvents ?? [];
+      queuedEvents.forEach(({ event, params }) => window.fbq?.("track", event, params));
+      window.__beauraMetaEvents = [];
       initialized.current = true;
     }
 
