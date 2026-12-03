@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Script from "next/script";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const META_PIXEL_ID = "1915443633149278";
+const META_PIXEL_SCRIPT_ID = "beaura-meta-pixel-script";
 const CONSENT_KEY = "beaura_marketing_cookie_consent";
 type Consent = "accepted" | "rejected" | null;
 
@@ -22,15 +22,64 @@ export default function MetaPixelConsent() {
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
   const [pixelReady, setPixelReady] = useState(false);
+  const initialized = useRef(false);
   const lastTrackedPath = useRef<string | null>(null);
 
   useEffect(() => {
     const saved = window.localStorage.getItem(CONSENT_KEY);
-    if (saved === "accepted" || saved === "rejected") {
-      setConsent(saved);
-    }
+    if (saved === "accepted" || saved === "rejected") setConsent(saved);
     setPreferencesLoaded(true);
   }, []);
+
+  useEffect(() => {
+    if (consent !== "accepted") {
+      setPixelReady(false);
+      return;
+    }
+
+    if (!initialized.current) {
+      if (!window.fbq) {
+        const fbq = function (...args: unknown[]) {
+          const callable = fbq as typeof fbq & { callMethod?: (...args: unknown[]) => void; queue?: unknown[][] };
+          if (callable.callMethod) callable.callMethod(...args);
+          else (callable.queue ??= []).push(args);
+        } as typeof window.fbq & {
+          callMethod?: (...args: unknown[]) => void;
+          queue?: unknown[][];
+          push?: (...args: unknown[]) => void;
+          loaded?: boolean;
+          version?: string;
+        };
+        fbq.queue = [];
+        fbq.push = fbq;
+        fbq.loaded = true;
+        fbq.version = "2.0";
+        window.fbq = fbq;
+        window._fbq = fbq;
+      }
+
+      window.fbq("init", META_PIXEL_ID);
+      initialized.current = true;
+    }
+
+    const existingScript = document.getElementById(META_PIXEL_SCRIPT_ID) as HTMLScriptElement | null;
+    if (existingScript?.dataset.loaded === "true") {
+      setPixelReady(true);
+      return;
+    }
+
+    const script = existingScript ?? document.createElement("script");
+    script.id = META_PIXEL_SCRIPT_ID;
+    script.async = true;
+    script.src = "https://connect.facebook.net/en_US/fbevents.js";
+    script.onload = () => {
+      script.dataset.loaded = "true";
+      setPixelReady(true);
+    };
+    script.onerror = () => setPixelReady(false);
+
+    if (!existingScript) document.head.appendChild(script);
+  }, [consent]);
 
   useEffect(() => {
     if (consent !== "accepted" || !pixelReady || !pathname) return;
@@ -44,32 +93,14 @@ export default function MetaPixelConsent() {
     window.localStorage.setItem(CONSENT_KEY, value);
     setConsent(value);
     setPreferencesOpen(false);
-    if (value === "rejected") setPixelReady(false);
+    if (value === "rejected") {
+      setPixelReady(false);
+      lastTrackedPath.current = null;
+    }
   }
 
   return (
     <>
-      {consent === "accepted" && (
-        <>
-          <Script id="beaura-meta-pixel-bootstrap" strategy="afterInteractive">
-            {`!function(f,b,e,v,n,t,s)
-{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;
-s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}
-(window, document,'script','https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '${META_PIXEL_ID}');`}
-          </Script>
-          <Script
-            id="beaura-meta-pixel-library"
-            src="https://connect.facebook.net/en_US/fbevents.js"
-            strategy="afterInteractive"
-            onReady={() => setPixelReady(true)}
-          />
-        </>
-      )}
-
       {preferencesLoaded && (consent === null || preferencesOpen) && (
         <div
           role="dialog"
