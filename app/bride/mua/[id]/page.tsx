@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
+import { trackMetaEvent } from "@/lib/metaPixel";
 import ReportUserButton from "@/components/reports/ReportUserButton";
 import {
   ArrowLeft,
@@ -176,6 +177,10 @@ export default function MuaProfilePage() {
       ...data,
       portfolio,
       services,
+    });
+    trackMetaEvent("ViewContent", {
+      content_name: "Makeup artist profile",
+      content_type: "product",
     });
 
     setAvailabilityLoading(true);

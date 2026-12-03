@@ -17,13 +17,6 @@ type MetaFbq = ((...args: unknown[]) => void) & {
   version?: string;
 };
 
-declare global {
-  interface Window {
-    fbq?: MetaFbq;
-    _fbq?: MetaFbq;
-  }
-}
-
 export default function MetaPixelConsent() {
   const pathname = usePathname();
   const [consent, setConsent] = useState<Consent>(null);
@@ -60,6 +53,9 @@ export default function MetaPixelConsent() {
       }
 
       window.fbq("init", META_PIXEL_ID);
+      const queuedEvents = window.__beauraMetaEvents ?? [];
+      queuedEvents.forEach(({ event, params }) => window.fbq?.("track", event, params));
+      window.__beauraMetaEvents = [];
       initialized.current = true;
     }
 
@@ -93,6 +89,7 @@ export default function MetaPixelConsent() {
   function saveConsent(value: Exclude<Consent, null>) {
     window.localStorage.setItem(CONSENT_KEY, value);
     setConsent(value);
+    window.dispatchEvent(new Event("beaura:meta-consent-changed"));
     setPreferencesOpen(false);
     if (value === "rejected") {
       setPixelReady(false);

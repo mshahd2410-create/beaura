@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
+import { trackMetaEvent } from "@/lib/metaPixel";
 
 const EGYPT_GOVERNORATES = [
   "Cairo",
@@ -243,6 +244,10 @@ const path = `${user.id}/${uniqueName}-${file.name}`;
       });
     }
 
+    trackMetaEvent("CompleteRegistration", {
+      content_name: "Makeup artist registration",
+      registration_type: "makeup_artist",
+    });
     router.push("/dashboard/mua");
   };
 

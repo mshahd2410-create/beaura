@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { Star } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { trackMetaEventOnce } from "@/lib/metaPixel";
 import { createNotification } from "@/lib/createNotification";
 import { notifyBookingWhatsApp } from "@/lib/notifyWhatsApp";
 import { getBookingNumber } from "@/lib/bookingNumber";
@@ -172,6 +173,58 @@ export default function BrideBookings() {
       if (channel) supabase.removeChannel(channel);
     };
   }, []);
+
+  const paymentStateByBooking = useRef<Map<string, string> | null>(null);
+
+  useEffect(() => {
+    const currentStates = new Map(
+      bookings.map((booking) => [
+        booking.id,
+        [
+          booking.payment_proof_status || "",
+          booking.card_paid ? "card_paid" : "",
+          booking.payment_status || "",
+        ].join("|"),
+      ])
+    );
+
+    // Establish a baseline on first load. Do not report old payments as new purchases.
+    if (paymentStateByBooking.current === null) {
+      paymentStateByBooking.current = currentStates;
+      return;
+    }
+
+    currentStates.forEach((state, bookingId) => {
+      const previousState = paymentStateByBooking.current?.get(bookingId);
+      if (previousState === undefined || previousState === state) return;
+
+      const booking = bookings.find((item) => item.id === bookingId);
+      if (!booking) return;
+
+      const depositApproved =
+        booking.payment_proof_status === "approved" &&
+        !previousState.includes("approved");
+      const fullyPaid =
+        (booking.card_paid === true ||
+          String(booking.payment_status || "").toLowerCase() === "paid") &&
+        !previousState.includes("card_paid") &&
+        !previousState.toLowerCase().includes("|paid");
+
+      if (!depositApproved && !fullyPaid) return;
+
+      const value = depositApproved
+        ? Number(booking.deposit ?? booking.financials?.bride_deposit_amount ?? 0)
+        : Number(booking.total_price ?? 0);
+      if (value <= 0) return;
+
+      trackMetaEventOnce("Purchase", `purchase_${booking.id}`, {
+        value,
+        currency: "EGP",
+      });
+    });
+
+    paymentStateByBooking.current = currentStates;
+  }, [bookings]);
 
   function normalizeStatus(status: string | null | undefined) {
     return (status || "pending").toLowerCase().trim();
