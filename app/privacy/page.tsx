@@ -22,7 +22,7 @@ const sections = [
   },
   {
     title: "Information shared with others",
-    body: "Some information must be shared to provide the service. The makeup artist handling a booking receives the relevant service, date, time, address, location notes and contact details needed to assess and perform the appointment. Beaura uses technology providers identified in the current application, including Supabase for authentication, database and file storage; Vercel for application hosting and analytics; Google Maps for location and map features; Resend for transactional email; Meta WhatsApp Business for WhatsApp notifications; and Tawk.to for live customer support. InstaPay and mobile-wallet providers may separately process payment information under their own terms. These providers may process information on Beaura's behalf or independently as part of their services. We do not sell personal information. We do not permit service providers to use booking information for unrelated purposes except as allowed by law or the relevant service arrangement."
+    body: "Some information must be shared to provide the service. The makeup artist handling a booking receives the relevant service, date, time, address, location notes and contact details needed to assess and perform the appointment. Beaura uses technology providers identified in the current application, including Supabase for authentication, database and file storage; Vercel for application hosting and analytics; Google Maps for location and map features; Resend for transactional email; Meta WhatsApp Business for WhatsApp notifications; and Tawk.to for live customer support. InstaPay and mobile-wallet providers may separately process payment information under their own terms. We do not sell personal information. We do not permit service providers to use booking information for unrelated purposes except as allowed by law or the relevant service arrangement."
   },
   {
     title: "Payments",
@@ -34,7 +34,7 @@ const sections = [
   },
   {
     title: "Cookies and technical information",
-    body: "Beaura and its service providers may use essential cookies or similar technologies to keep the platform working, maintain sessions, protect accounts and understand technical performance. The exact technologies in use may change as the platform develops."
+    body: "Beaura uses essential cookies or similar technologies to keep the platform working, maintain sessions and protect accounts. If you accept marketing cookies through the cookie settings shown on the website, Beaura also loads Meta Pixel, a Meta advertising measurement technology, to measure website visits and understand interactions with the website. Meta may receive online identifiers, browser/device information, page and event information, and related technical data. We configure the Pixel to load only after you accept marketing cookies, and you can change your choice at any time using Cookie settings on the website. We do not intentionally send names, email addresses, phone numbers, payment details, private messages or booking addresses to Meta through this Pixel integration. Vercel Analytics may also process technical usage information to help us understand website performance. The exact technologies in use may change as the platform develops."
   },
   {
     title: "Keeping information safe",
@@ -46,7 +46,7 @@ const sections = [
   },
   {
     title: "Your choices and requests",
-    body: "Subject to applicable law and any lawful exceptions, you may request information about personal data held about you, access or obtain a copy, correct or update inaccurate information, request erasure, ask for processing to be restricted, withdraw consent where processing relies on consent, or object to processing in circumstances provided by law. Submit a request by emailing beaura.eg@gmail.com with the account email address, the type of request and enough information to identify the relevant account or booking. Do not include passwords, one-time passcodes or full payment-card details. Beaura may ask for additional information to verify your identity before acting. The request is then reviewed by the Beaura team, which may ask for clarification, assess any legal or operational retention requirements, and reply by email with the outcome or any reason the request cannot be fully completed. Some records may need to be retained where required or permitted for legal, accounting, security, fraud-prevention or dispute purposes. Requests will be handled within the timeframes and conditions required by applicable Egyptian law."
+    body: "Subject to applicable law and any lawful exceptions, you may request information about personal data held about you, access or obtain a copy, correct or update inaccurate information, request erasure, ask for processing to be restricted, withdraw consent where processing relies on consent, or object to processing in circumstances provided by law. You can also change your marketing-cookie choice at any time using Cookie settings on the website. Submit a privacy request by emailing beaura.eg@gmail.com with the account email address, the type of request and enough information to identify the relevant account or booking. Do not include passwords, one-time passcodes or full payment-card details. Beaura may ask for additional information to verify your identity before acting. The request is then reviewed by the Beaura team, which may ask for clarification, assess any legal or operational retention requirements, and reply by email with the outcome or any reason the request cannot be fully completed. Some records may need to be retained where required or permitted for legal, accounting, security, fraud-prevention or dispute purposes. Requests will be handled within the timeframes and conditions required by applicable Egyptian law."
   },
   {
     title: "Children",
@@ -58,7 +58,7 @@ const sections = [
   },
   {
     title: "International service providers and data transfers",
-    body: "Some technology providers that support hosting, databases, maps, email, messaging or payment functions may process or store information outside Egypt. Cross-border transfers or access are subject to applicable Egyptian legal requirements, including any required adequacy assessment, licence, permit, safeguards or consent. Beaura will update this notice if the providers or relevant transfer arrangements materially change."
+    body: "Some technology providers that support hosting, databases, maps, email, messaging, analytics or advertising may process or store information outside Egypt. Cross-border transfers or access are subject to applicable Egyptian legal requirements, including any required adequacy assessment, licence, permit, safeguards or consent. Beaura will update this notice if the providers or relevant transfer arrangements materially change."
   },
   {
     title: "Contact and privacy requests",
@@ -78,7 +78,7 @@ export default function PrivacyPage() {
           <p className="text-xs uppercase tracking-[0.22em] text-purple-700">Your information matters</p>
           <h1 className="mt-5 max-w-3xl text-6xl font-light leading-[0.94] tracking-[-0.08em] sm:text-7xl">Privacy policy.</h1>
           <p className="mt-6 max-w-2xl text-sm leading-7 text-[#655968]">How Beaura handles information when you browse artists, create an account and manage bookings.</p>
-          <p className="mt-6 text-xs text-[#76677f]">Last updated: 18 November 2026</p>
+          <p className="mt-6 text-xs text-[#76677f]">Last updated: 3 December 2026</p>
           <Link href="/privacy/ar" className="mt-4 inline-block text-sm text-purple-700 underline underline-offset-4">اقرئي سياسة الخصوصية بالعربية</Link>
         </div>
       </section>
