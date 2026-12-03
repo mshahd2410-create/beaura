@@ -184,10 +184,11 @@ export default function MuaProfilePage() {
       const visitorKey = "beaura_referral_visitor_id";
       const sessionKey = "beaura_referral_session_id";
       const getId = (key: string) => {
-        let value = localStorage.getItem(key);
+        let value = key === sessionKey ? sessionStorage.getItem(key) : localStorage.getItem(key);
         if (!value) {
           value = crypto.randomUUID();
-          localStorage.setItem(key, value);
+          if (key === sessionKey) sessionStorage.setItem(key, value);
+          else localStorage.setItem(key, value);
         }
         return value;
       };
@@ -196,11 +197,24 @@ export default function MuaProfilePage() {
       const referralMuaId = new URLSearchParams(window.location.search).get("ref");
       const isReferral = referralMuaId === id;
       if (isReferral) {
-        localStorage.setItem("beaura_pending_referral", JSON.stringify({
-          muaId: id,
-          visitorId,
-          createdAt: Date.now(),
-        }));
+        const existingReferral = localStorage.getItem("beaura_pending_referral");
+        let keepExisting = false;
+        if (existingReferral) {
+          try {
+            const parsed = JSON.parse(existingReferral);
+            keepExisting = typeof parsed.createdAt === "number"
+              && Date.now() - parsed.createdAt <= 30 * 24 * 60 * 60 * 1000;
+          } catch {
+            keepExisting = false;
+          }
+        }
+        if (!keepExisting) {
+          localStorage.setItem("beaura_pending_referral", JSON.stringify({
+            muaId: id,
+            visitorId,
+            createdAt: Date.now(),
+          }));
+        }
       }
       await supabase.rpc("record_mua_profile_visit", {
         p_mua_id: id,
