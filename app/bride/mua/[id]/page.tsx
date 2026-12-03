@@ -177,6 +177,10 @@ export default function MuaProfilePage() {
       portfolio,
       services,
     });
+    trackMetaEvent("ViewContent", {
+      content_name: "Makeup artist profile",
+      content_type: "product",
+    });
 
     setAvailabilityLoading(true);
     const cairoToday = new Intl.DateTimeFormat("en-CA", {
