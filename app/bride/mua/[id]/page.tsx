@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
+import { trackMetaEvent } from "@/lib/metaPixel";
 import ReportUserButton from "@/components/reports/ReportUserButton";
 import {
   ArrowLeft,
