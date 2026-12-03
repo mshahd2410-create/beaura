@@ -152,7 +152,7 @@ begin
     (select count(*) from public.mua_referral_registrations r where r.mua_id = p_mua_id),
     (select count(*) from public.bookings b
       join public.mua_referral_registrations r on r.bride_id = b.bride_id
-      where r.mua_id = p_mua_id and b.mua_id = p_mua_id);
+      where r.mua_id = p_mua_id);
 end;
 $function$;
 
@@ -187,7 +187,7 @@ begin
     (select count(*) from public.mua_referral_registrations r where r.mua_id = p.id),
     (select count(*) from public.bookings b
       join public.mua_referral_registrations r on r.bride_id = b.bride_id
-      where r.mua_id = p.id and b.mua_id = p.id)
+      where r.mua_id = p.id)
   from public.mua_profiles p
   where p.verified = true and p.status = 'active'
   order by
