@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Star } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { trackMetaEventOnce } from "@/lib/metaPixel";
 import { createNotification } from "@/lib/createNotification";
@@ -174,33 +174,58 @@ export default function BrideBookings() {
     };
   }, []);
 
+  const paymentStateByBooking = useRef<Map<string, string> | null>(null);
+
   useEffect(() => {
-    const trackApprovedPayments = () => {
-      bookings.forEach((booking) => {
-        const paymentApproved =
-          booking.payment_proof_status === "approved" ||
-          booking.card_paid === true ||
-          String(booking.payment_status || "").toLowerCase() === "paid";
+    const currentStates = new Map(
+      bookings.map((booking) => [
+        booking.id,
+        [
+          booking.payment_proof_status || "",
+          booking.card_paid ? "card_paid" : "",
+          booking.wallet_charged ? "wallet_charged" : "",
+          booking.payment_status || "",
+        ].join("|"),
+      ])
+    );
 
-        if (!paymentApproved) return;
+    // Establish a baseline on first load. Do not report old payments as new purchases.
+    if (paymentStateByBooking.current === null) {
+      paymentStateByBooking.current = currentStates;
+      return;
+    }
 
-        const isApprovedDeposit = booking.payment_proof_status === "approved";
-        const value = isApprovedDeposit
-          ? Number(booking.deposit_amount ?? booking.deposit ?? booking.financials?.bride_deposit_amount ?? 0)
-          : Number(booking.total_price ?? 0);
+    currentStates.forEach((state, bookingId) => {
+      const previousState = paymentStateByBooking.current?.get(bookingId);
+      if (previousState === undefined || previousState === state) return;
 
-        if (value <= 0) return;
+      const booking = bookings.find((item) => item.id === bookingId);
+      if (!booking) return;
 
-        trackMetaEventOnce("Purchase", `purchase_${booking.id}`, {
-          value,
-          currency: "EGP",
-        });
+      const depositApproved =
+        booking.payment_proof_status === "approved" &&
+        !previousState.includes("approved");
+      const cardOrWalletPaid =
+        (booking.card_paid === true || booking.wallet_charged === true ||
+          String(booking.payment_status || "").toLowerCase() === "paid") &&
+        !previousState.includes("card_paid") &&
+        !previousState.includes("wallet_charged") &&
+        !previousState.toLowerCase().includes("|paid");
+
+      if (!depositApproved && !cardOrWalletPaid) return;
+
+      const value = depositApproved
+        ? Number(booking.deposit_amount ?? booking.deposit ?? booking.financials?.bride_deposit_amount ?? 0)
+        : Number(booking.total_price ?? 0);
+      if (value <= 0) return;
+
+      trackMetaEventOnce("Purchase", `purchase_${booking.id}`, {
+        value,
+        currency: "EGP",
       });
-    };
+    });
 
-    trackApprovedPayments();
-    window.addEventListener("beaura:meta-consent-changed", trackApprovedPayments);
-    return () => window.removeEventListener("beaura:meta-consent-changed", trackApprovedPayments);
+    paymentStateByBooking.current = currentStates;
   }, [bookings]);
 
   function normalizeStatus(status: string | null | undefined) {
