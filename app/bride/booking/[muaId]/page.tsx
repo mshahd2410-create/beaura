@@ -682,11 +682,6 @@ export default function BookingPage() {
         return;
       }
 
-      trackMetaEvent("InitiateCheckout", {
-        value: Number(servicePrice),
-        currency: "EGP",
-      });
-
       // IMPORTANT:
       // The database function handles:
       // - MUA and service validation
