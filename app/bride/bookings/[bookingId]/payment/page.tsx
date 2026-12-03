@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { getBookingNumber } from "@/lib/bookingNumber";
 import { notifyBookingWhatsApp } from "@/lib/notifyWhatsApp";
-import { trackMetaEventOnce } from "@/lib/metaPixel";
 
 type BookingPayment = {
   id: string;
@@ -99,13 +98,6 @@ export default function BookingPaymentPage() {
       return;
     }
     setBooking(data as BookingPayment);
-
-    if (data.payment_method === "transfer" && data.payment_proof_status !== "approved") {
-      trackMetaEventOnce("InitiateCheckout", `checkout_${data.id}`, {
-        value: Number(data.deposit_amount ?? Number(data.total_price || 0) * 0.5),
-        currency: "EGP",
-      });
-    }
 
     const { data: financialData, error: financialError } = await supabase
       .from("booking_financials")
