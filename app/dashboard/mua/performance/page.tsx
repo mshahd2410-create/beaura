@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import MuaReferralCard from "@/components/dashboard/mua/MuaReferralCard";
 import { TrendingUp, CalendarDays, CircleDollarSign, Star, Users, CheckCircle2, XCircle, Clock3, Sparkles, RefreshCw } from "lucide-react";
 
 type Booking = { id:string; bride_id:string|null; service_id:string|null; booking_date:string|null; created_at:string|null; status:string|null; completed_by_mua:boolean|null; mua_payout:number|null; service_price:number|null; platform_fee:number|null; mua_completed_at:string|null; cancelled_by:string|null };
@@ -46,6 +47,7 @@ export default function MuaPerformancePage(){
  const maxB=Math.max(...trend.map(m=>m.bookings),1),maxR=Math.max(...trend.map(m=>m.revenue),1);
  const breakdown=[5,4,3,2,1].map(stars=>({stars,count:stats.ratings.filter(n=>Math.round(n)===stars).length}));
  return <main className="mx-auto max-w-7xl space-y-6 text-[#171018]">
+  <MuaReferralCard/>
   <header className="rounded-[2rem] border border-[#eadff5] bg-gradient-to-br from-[#fff8fc] via-white to-[#f8f2ff] p-6 shadow-sm sm:p-8"><div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs uppercase tracking-[0.2em] text-purple-700">Beaura · Your business</p><h1 className="mt-3 text-3xl font-light tracking-[-0.06em] sm:text-4xl">My performance</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-[#6f6077]">Understand your bookings, earnings, services and client feedback in one place.</p></div><button onClick={()=>void loadData()} disabled={loading} className="inline-flex items-center gap-2 rounded-full border border-[#eadff5] bg-white px-4 py-2.5 text-sm disabled:opacity-50"><RefreshCw size={15} className={loading?"animate-spin":""}/>Refresh</button></div></header>
   {error&&<div role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">{error}</div>}
   <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

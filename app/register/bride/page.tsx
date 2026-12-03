@@ -132,6 +132,30 @@ export default function RegisterClient() {
       return;
     }
 
+    // Attribute a bride registration to the first eligible MUA referral
+    // visit within the last 30 days. Attribution failure never blocks signup.
+    try {
+      const rawReferral = localStorage.getItem("beaura_pending_referral");
+      if (rawReferral) {
+        const referral = JSON.parse(rawReferral) as {
+          muaId?: string;
+          visitorId?: string;
+          createdAt?: number;
+        };
+        const isFresh = typeof referral.createdAt === "number"
+          && Date.now() - referral.createdAt <= 30 * 24 * 60 * 60 * 1000;
+        if (isFresh && referral.muaId && referral.visitorId) {
+          await supabase.rpc("attribute_mua_referral_registration", {
+            p_mua_id: referral.muaId,
+            p_visitor_id: referral.visitorId,
+          });
+        }
+        localStorage.removeItem("beaura_pending_referral");
+      }
+    } catch (referralError) {
+      console.warn("Referral attribution could not be saved:", referralError);
+    }
+
     trackMetaEvent("CompleteRegistration", {
       content_name: "Client registration",
       registration_type: "client",
