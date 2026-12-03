@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
+import { trackMetaEvent } from "@/lib/metaPixel";
 
 const EGYPT_GOVERNORATES = [
   "Cairo",
