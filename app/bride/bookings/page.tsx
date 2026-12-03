@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Star } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { trackMetaEventOnce } from "@/lib/metaPixel";
 import { createNotification } from "@/lib/createNotification";
 import { notifyBookingWhatsApp } from "@/lib/notifyWhatsApp";
 import { getBookingNumber } from "@/lib/bookingNumber";
@@ -172,6 +173,35 @@ export default function BrideBookings() {
       if (channel) supabase.removeChannel(channel);
     };
   }, []);
+
+  useEffect(() => {
+    const trackApprovedPayments = () => {
+      bookings.forEach((booking) => {
+        const paymentApproved =
+          booking.payment_proof_status === "approved" ||
+          booking.card_paid === true ||
+          String(booking.payment_status || "").toLowerCase() === "paid";
+
+        if (!paymentApproved) return;
+
+        const isApprovedDeposit = booking.payment_proof_status === "approved";
+        const value = isApprovedDeposit
+          ? Number(booking.deposit_amount ?? booking.deposit ?? booking.financials?.bride_deposit_amount ?? 0)
+          : Number(booking.total_price ?? 0);
+
+        if (value <= 0) return;
+
+        trackMetaEventOnce("Purchase", `purchase_${booking.id}`, {
+          value,
+          currency: "EGP",
+        });
+      });
+    };
+
+    trackApprovedPayments();
+    window.addEventListener("beaura:meta-consent-changed", trackApprovedPayments);
+    return () => window.removeEventListener("beaura:meta-consent-changed", trackApprovedPayments);
+  }, [bookings]);
 
   function normalizeStatus(status: string | null | undefined) {
     return (status || "pending").toLowerCase().trim();
