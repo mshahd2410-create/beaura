@@ -374,7 +374,10 @@ const path = `${user.id}/${uniqueName}-${file.name}`;
             </button>
 
             <p className="text-xs text-[#6f6077]">
-              {portfolio.length} selected • Upload 5–25 images
+              {portfolio.length} selected • Choose 5–25 images for your initial application.
+            </p>
+            <p className="text-xs leading-5 text-[#8a7d91]">
+              Upload authentic photos of your own work. You can update your portfolio later from your dashboard.
             </p>
           </Section>
 

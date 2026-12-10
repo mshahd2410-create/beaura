@@ -189,7 +189,7 @@ export default function MuaPortfolioPage() {
             </h2>
 
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#6B6476]">
-              Add 5–20 beautiful photos so your profile feels complete and clients can understand your style.
+              Add at least 5 strong photos so clients can understand your style. Your initial artist application accepts 5–25 portfolio images.
             </p>
 
             <label className="mt-6 inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#171018] px-6 text-sm font-medium text-white transition hover:opacity-90">

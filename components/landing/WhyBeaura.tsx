@@ -6,17 +6,17 @@ const items = [
   {
     title: "Carefully Reviewed Artists",
     text:
-      "All makeup artists are carefully reviewed with real portfolios, pricing, and availability — no surprises.",
+      "Explore active artist profiles marked as verified, with portfolios and listed services. Check each artist’s details and confirm availability through the booking request.",
   },
   {
     title: "Secure Booking & Payments",
     text:
-      "Book confidently with secure online payments and clear refund policies that protect both sides.",
+      "Review the service price, any travel quote, applicable fees and deposit breakdown before proceeding with the payment options shown for your booking.",
   },
   {
     title: "Guaranteed Protection",
     text:
-      "Last-minute cancellations are covered — either a refund or a trusted replacement is arranged immediately.",
+      "Cancellation and refund outcomes depend on the timing and the booking terms. Review the applicable conditions before confirming.",
   },
 ];
 
