@@ -20,12 +20,7 @@ export default function Guarantee() {
           >
             <h3 className="text-2xl mb-4">For Makeup Artists</h3>
             <p className="text-gray-600 leading-relaxed">
-              If a bride cancels within <strong>7 days</strong> before the event
-              or doesn’t show up, you receive{" "}
-              <strong>25% of your quoted service price</strong>.
-              <br />
-              <br />
-              Your time is respected and protected — no last-minute losses.
+              If a bride cancels less than 7 days before the appointment, the standard policy does not provide a deposit refund. Please review the booking terms for the exact cancellation conditions.
             </p>
           </motion.div>
 
@@ -38,14 +33,7 @@ export default function Guarantee() {
           >
             <h3 className="text-2xl mb-4">For Brides</h3>
             <p className="text-gray-600 leading-relaxed">
-              If your makeup artist cancels within <strong>7 days</strong>
-              or doesn’t show up, you receive a{" "}
-              <strong>full refund</strong>.
-              <br />
-              <br />
-              Or we immediately arrange a{" "}
-              <strong>replacement artist</strong> with the same city, style,
-              and budget.
+              If your makeup artist cancels 7 days or fewer before the appointment, the standard policy provides a refund of your full deposit, including Beaura fees. Refund processing time depends on the payment method.
             </p>
           </motion.div>
         </div>
