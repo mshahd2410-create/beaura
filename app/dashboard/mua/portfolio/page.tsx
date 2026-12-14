@@ -228,21 +228,22 @@ export default function MuaPortfolioPage() {
                     <option value="bridal">Bridal</option><option value="soft_glam">Soft glam</option><option value="evening_glam">Evening glam</option><option value="natural">Natural</option><option value="editorial">Editorial</option><option value="traditional">Traditional</option><option value="other">Other</option>
                   </select>
                 </div>
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 to-transparent p-4 opacity-0 transition group-hover:opacity-100">
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="text-xs font-medium text-white/90">
-                      Photo {index + 1}
-                    </p>
-
-                    <button
-                      onClick={() => deleteImage(img.id, img.image_path)}
-                      disabled={deletingId === img.id}
-                      className="inline-flex h-9 items-center gap-2 rounded-full bg-white px-3 text-xs font-medium text-[#171018] transition hover:bg-red-50 hover:text-red-600 disabled:opacity-60"
-                    >
-                      <Trash2 size={13} />
-                      {deletingId === img.id ? "Deleting..." : "Delete"}
-                    </button>
-                  </div>
+                <div className="flex items-center justify-between gap-3 border-t border-gray-100 bg-white px-3 py-2">
+                  <p className="text-xs font-medium text-[#7B7388]">Photo {index + 1}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (window.confirm("Delete this portfolio photo? This cannot be undone.")) {
+                        void deleteImage(img.id, img.image_path);
+                      }
+                    }}
+                    disabled={deletingId === img.id}
+                    aria-label={`Delete portfolio photo ${index + 1}`}
+                    className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-red-100 bg-white px-3 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-60"
+                  >
+                    <Trash2 size={13} />
+                    {deletingId === img.id ? "Deleting..." : "Delete"}
+                  </button>
                 </div>
               </div>
             ))}
