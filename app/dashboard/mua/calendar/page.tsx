@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
@@ -32,6 +32,7 @@ export default function MuaCalendarPage() {
   const [error, setError] = useState<string | null>(null);
   const [selectedPreview, setSelectedPreview] = useState("");
   const [isMobile, setIsMobile] = useState(false);
+  const calendarRef = useRef<FullCalendar | null>(null);
 
   useEffect(() => {
     const updateViewport = () => setIsMobile(window.matchMedia("(max-width: 639px)").matches);
@@ -39,6 +40,16 @@ export default function MuaCalendarPage() {
     window.addEventListener("resize", updateViewport);
     return () => window.removeEventListener("resize", updateViewport);
   }, []);
+
+  // iOS Safari can calculate FullCalendar's time-grid dimensions before the
+  // mobile day view has finished laying out. Recalculate after each view switch.
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      calendarRef.current?.getApi().updateSize();
+      window.requestAnimationFrame(() => calendarRef.current?.getApi().updateSize());
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [isMobile]);
 
   useEffect(() => {
     loadCalendar();
@@ -372,6 +383,7 @@ export default function MuaCalendarPage() {
 
       <div className="calendar-shell rounded-[2rem] border border-[#eadff5] bg-white p-4 shadow-sm sm:p-5">
         <FullCalendar
+          ref={calendarRef}
           key={isMobile ? "mobile-calendar" : "desktop-calendar"}
           plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
           initialView={isMobile ? "timeGridDay" : "timeGridWeek"}
