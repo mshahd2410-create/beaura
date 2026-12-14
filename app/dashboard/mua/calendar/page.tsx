@@ -31,6 +31,16 @@ export default function MuaCalendarPage() {
 
   const [error, setError] = useState<string | null>(null);
   const [selectedPreview, setSelectedPreview] = useState("");
+
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 639px)");
+    const updateViewport = () => setIsMobile(media.matches);
+    updateViewport();
+    media.addEventListener("change", updateViewport);
+    return () => media.removeEventListener("change", updateViewport);
+  }, []);
   useEffect(() => {
     loadCalendar();
 
@@ -363,13 +373,16 @@ export default function MuaCalendarPage() {
 
       <div className="calendar-shell rounded-[2rem] border border-[#eadff5] bg-white p-4 shadow-sm sm:p-5">
         <FullCalendar
+          key={isMobile ? "mua-calendar-mobile-day" : "mua-calendar-desktop-week"}
           plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-          initialView="timeGridWeek"
-          headerToolbar={{
-            left: "prev,next today",
-            center: "title",
-            right: "dayGridMonth,timeGridWeek,timeGridDay",
-          }}
+          initialView={isMobile ? "timeGridDay" : "timeGridWeek"}
+          headerToolbar={isMobile
+            ? { left: "prev,next", center: "title", right: "today" }
+            : {
+                left: "prev,next today",
+                center: "title",
+                right: "dayGridMonth,timeGridWeek,timeGridDay",
+              }}
           height="auto"
           slotMinTime="08:00:00"
           slotMaxTime="23:00:00"
@@ -502,7 +515,14 @@ export default function MuaCalendarPage() {
       )}
 
       <style jsx global>{`
+        .calendar-shell {
+          width: 100%;
+          min-width: 0;
+        }
+
         .calendar-shell .fc {
+          width: 100%;
+          min-width: 0;
           font-family: inherit;
           color: #171018;
         }
@@ -588,6 +608,27 @@ export default function MuaCalendarPage() {
           font-weight: 500;
         }
 
+
+        @media (max-width: 639px) {
+          .calendar-shell .fc-toolbar {
+            align-items: center;
+            gap: 0.5rem;
+          }
+
+          .calendar-shell .fc-toolbar-title {
+            font-size: 1rem;
+          }
+
+          .calendar-shell .fc-button {
+            padding: 0.4rem 0.55rem !important;
+            font-size: 0.72rem !important;
+          }
+
+          .calendar-shell .fc-timegrid-slot-label,
+          .calendar-shell .fc-col-header-cell-cushion {
+            font-size: 0.7rem;
+          }
+        }
       `}</style>
     </section>
   );
