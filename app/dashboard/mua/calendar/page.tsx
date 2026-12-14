@@ -116,7 +116,8 @@ export default function MuaCalendarPage() {
       ["FullCalendar root", () => shell.querySelector(".fc")],
       ["View harness", () => shell.querySelector(".fc-view-harness")],
       ["Weekly grid", () => shell.querySelector(".fc-timegrid")],
-      ["Internal scroller", () => shell.querySelector(".fc-scroller")],
+      ["Time-grid body", () => shell.querySelector(".fc-timegrid-body")],
+      ["Time-grid body scroller", () => shell.querySelector(".fc-timegrid-body .fc-scroller")],
     ] as const;
 
     let frame = 0;
@@ -132,6 +133,12 @@ export default function MuaCalendarPage() {
             const rect = element.getBoundingClientRect();
             const style = window.getComputedStyle(element);
             return label + ": " + Math.round(rect.width) + " × " + Math.round(rect.height) + " px | client " + element.clientWidth + " × " + element.clientHeight + " | " + style.display + " / " + style.visibility;
+          }),
+          ...Array.from(shell.querySelectorAll(".fc-scroller")).map((node, index) => {
+            const element = node as HTMLElement;
+            const rect = element.getBoundingClientRect();
+            const style = window.getComputedStyle(element);
+            return "Scroller " + (index + 1) + " [" + element.className + "]: " + Math.round(rect.width) + " × " + Math.round(rect.height) + " px | client " + element.clientWidth + " × " + element.clientHeight + " | scroll " + element.scrollWidth + " × " + element.scrollHeight + " | " + style.display + " / " + style.visibility;
           }),
         ];
         setCalendarDiagnostics(lines);
