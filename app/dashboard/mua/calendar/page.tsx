@@ -6,7 +6,7 @@ import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import { supabase } from "@/lib/supabaseClient";
-import { X } from "lucide-react";
+import { CalendarDays, Clock, Sparkles, X } from "lucide-react";
 
 type CalendarEvent = {
   id: string;
@@ -31,22 +31,7 @@ export default function MuaCalendarPage() {
 
   const [error, setError] = useState<string | null>(null);
   const [selectedPreview, setSelectedPreview] = useState("");
-  const [mobileWeek, setMobileWeek] = useState(() => {
-    const date = new Date();
-    date.setHours(0, 0, 0, 0);
-    date.setDate(date.getDate() - date.getDay());
-    return date;
-  });
 
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const media = window.matchMedia("(max-width: 639px)");
-    const updateViewport = () => setIsMobile(media.matches);
-    updateViewport();
-    media.addEventListener("change", updateViewport);
-    return () => media.removeEventListener("change", updateViewport);
-  }, []);
   useEffect(() => {
     loadCalendar();
 
@@ -351,6 +336,29 @@ export default function MuaCalendarPage() {
         </p>
       </div>
 
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <MiniCard
+          icon={<CalendarDays size={17} />}
+          label="Calendar rule"
+          value="No overlaps"
+        />
+        <MiniCard
+          icon={<Clock size={17} />}
+          label="Visible hours"
+          value="8 AM - 11 PM"
+        />
+        <MiniCard
+          icon={<Sparkles size={17} />}
+          label="Bookings"
+          value="Auto synced"
+        />
+        <MiniCard
+          icon={<CalendarDays size={17} />}
+          label="Blocked time"
+          value="Protected"
+        />
+      </div>
+
       <div className="rounded-[2rem] border border-[#eadff5] bg-white p-5 shadow-sm">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div>
@@ -377,121 +385,7 @@ export default function MuaCalendarPage() {
         </div>
       </div>
 
-      {/* Mobile: full week shown as vertically stacked day columns, preserving the desktop week view without sideways scrolling. */}
-      <div className="sm:hidden overflow-hidden rounded-[2rem] border border-[#eadff5] bg-white p-4 shadow-sm">
-        <div className="mb-4 flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => setMobileWeek((date) => {
-              const next = new Date(date);
-              next.setDate(next.getDate() - 7);
-              return next;
-            })}
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#171018] text-white"
-            aria-label="Previous week"
-          >‹</button>
-          <div className="min-w-0 text-center">
-            <p className="text-sm font-semibold text-[#171018]">
-              {mobileWeek.toLocaleDateString([], { month: "short", day: "numeric" })} – {new Date(mobileWeek.getTime() + 6 * 86400000).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                const today = new Date();
-                today.setHours(0, 0, 0, 0);
-                today.setDate(today.getDate() - today.getDay());
-                setMobileWeek(today);
-              }}
-              className="mt-1 text-xs font-medium text-purple-700"
-            >Today</button>
-          </div>
-          <button
-            type="button"
-            onClick={() => setMobileWeek((date) => {
-              const next = new Date(date);
-              next.setDate(next.getDate() + 7);
-              return next;
-            })}
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#171018] text-white"
-            aria-label="Next week"
-          >›</button>
-        </div>
-
-        <div className="space-y-5">
-          {Array.from({ length: 7 }, (_, dayIndex) => {
-            const day = new Date(mobileWeek);
-            day.setDate(day.getDate() + dayIndex);
-            const dayEvents = events.filter((event) => {
-              const eventStart = new Date(event.start);
-              return eventStart.getFullYear() === day.getFullYear()
-                && eventStart.getMonth() === day.getMonth()
-                && eventStart.getDate() === day.getDate();
-            });
-
-            return (
-              <section key={day.toISOString()} className="overflow-hidden rounded-2xl border border-[#eadff5]">
-                <h3 className="bg-[#fff7fb] px-4 py-3 text-sm font-semibold text-[#171018]">
-                  {day.toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" })}
-                </h3>
-                <div className="divide-y divide-[#f0e8f4]">
-                  {Array.from({ length: 15 }, (_, hourIndex) => hourIndex + 8).map((hour) => {
-                    const slotStart = new Date(day);
-                    slotStart.setHours(hour, 0, 0, 0);
-                    const slotEnd = new Date(slotStart);
-                    slotEnd.setHours(hour + 1, 0, 0, 0);
-                    const slotEvents = dayEvents.filter((event) => {
-                      const eventStart = new Date(event.start);
-                      const eventEnd = new Date(event.end);
-                      return eventStart < slotEnd && eventEnd > slotStart;
-                    });
-
-                    return (
-                      <button
-                        key={hour}
-                        type="button"
-                        onClick={() => setSelectedDate(slotStart)}
-                        className="flex min-h-[58px] w-full items-start gap-3 px-3 py-2 text-left"
-                      >
-                        <span className="w-16 shrink-0 pt-1 text-xs font-medium text-[#8a7d91]">
-                          {slotStart.toLocaleTimeString([], { hour: "numeric" })}
-                        </span>
-                        <span className="min-w-0 flex-1 space-y-1">
-                          {slotEvents.length ? slotEvents.map((event) => (
-                            <span
-                              key={event.id}
-                              className="block rounded-lg px-3 py-2 text-xs font-medium"
-                              style={{
-                                backgroundColor: event.backgroundColor || "#f7efff",
-                                borderLeft: `3px solid ${event.borderColor || "#a855f7"}`,
-                                color: event.textColor || "#171018",
-                              }}
-                            >
-                              {event.title}
-                              <span className="ml-2 opacity-70">
-                                {new Date(event.start).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
-                              </span>
-                            </span>
-                          )) : (
-                            <span className="block rounded-lg border border-dashed border-[#eadff5] px-3 py-2 text-xs text-[#b0a5b8]">
-                              Available · Tap to add
-                            </span>
-                          )}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-            );
-          })}
-        </div>
-        <p className="mt-3 text-center text-xs text-[#8a7d91]">
-          All seven days are shown vertically. Scroll down; no landscape mode needed.
-        </p>
-      </div>
-
-      {/* Desktop/tablet FullCalendar keeps the original weekly grid. */}
-      <div className="calendar-shell hidden overflow-hidden rounded-[2rem] border border-[#eadff5] bg-white p-4 shadow-sm sm:block sm:p-5">
+      <div className="calendar-shell rounded-[2rem] border border-[#eadff5] bg-white p-4 shadow-sm sm:p-5">
         <FullCalendar
           plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
           initialView="timeGridWeek"
@@ -632,14 +526,7 @@ export default function MuaCalendarPage() {
       )}
 
       <style jsx global>{`
-        .calendar-shell {
-          width: 100%;
-          min-width: 0;
-        }
-
         .calendar-shell .fc {
-          width: 100%;
-          min-width: 0;
           font-family: inherit;
           color: #171018;
         }
@@ -724,30 +611,32 @@ export default function MuaCalendarPage() {
         .calendar-shell .fc-event-title {
           font-weight: 500;
         }
-
-
-        @media (max-width: 639px) {
-          .calendar-shell .fc-toolbar {
-            align-items: center;
-            gap: 0.5rem;
-          }
-
-          .calendar-shell .fc-toolbar-title {
-            font-size: 1rem;
-          }
-
-          .calendar-shell .fc-button {
-            padding: 0.4rem 0.55rem !important;
-            font-size: 0.72rem !important;
-          }
-
-          .calendar-shell .fc-timegrid-slot-label,
-          .calendar-shell .fc-col-header-cell-cushion {
-            font-size: 0.7rem;
-          }
-        }
       `}</style>
     </section>
+  );
+}
+
+function MiniCard({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="rounded-[2rem] border border-[#eadff5] bg-white p-5 shadow-sm">
+      <div className="grid h-10 w-10 place-items-center rounded-2xl bg-[#f7efff] text-purple-700">
+        {icon}
+      </div>
+
+      <p className="mt-4 text-xs uppercase tracking-[0.16em] text-[#8a7d91]">
+        {label}
+      </p>
+
+      <p className="mt-2 text-sm font-medium text-[#171018]">{value}</p>
+    </div>
   );
 }
 
