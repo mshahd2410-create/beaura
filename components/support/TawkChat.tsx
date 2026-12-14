@@ -77,10 +77,8 @@ export default function TawkChat() {
       window.Tawk_API.onLoad = () => {
         if (cancelled) return;
         setReady(true);
+        // Keep Tawk's default purple launcher hidden. The Beaura button opens chat.
         window.Tawk_API?.hideWidget?.();
-        if (window.localStorage.getItem(DISMISSED_KEY) !== "1") {
-          window.Tawk_API?.showWidget?.();
-        }
       };
 
       script = document.createElement("script");
