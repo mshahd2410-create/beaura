@@ -379,7 +379,6 @@ export default function MuaCalendarPage() {
             ? { left: "prev,next", center: "title", right: "today" }
             : { left: "prev,next today", center: "title", right: "dayGridMonth,timeGridWeek,timeGridDay" }}
           height={isMobile ? 680 : "auto"}
-          contentHeight={isMobile ? 620 : "auto"}
           expandRows
           handleWindowResize
           stickyHeaderDates
@@ -517,8 +516,7 @@ export default function MuaCalendarPage() {
         .calendar-shell {
           min-width: 0;
           width: 100%;
-          overflow-x: auto;
-          -webkit-overflow-scrolling: touch;
+          overflow: visible;
         }
 
         .calendar-shell .fc {
@@ -610,10 +608,6 @@ export default function MuaCalendarPage() {
         }
 
         @media (max-width: 639px) {
-          .calendar-shell .fc-view-harness { min-height: 620px !important; }
-          .calendar-shell .fc-scrollgrid,
-          .calendar-shell .fc-timegrid,
-          .calendar-shell .fc-timegrid-body { min-height: 560px; }
           .calendar-shell .fc-toolbar-title { font-size: 1rem; }
           .calendar-shell .fc-button { padding: 0.4rem 0.55rem !important; font-size: 0.72rem !important; }
           .calendar-shell .fc-timegrid-slot { height: 2.6rem; }
