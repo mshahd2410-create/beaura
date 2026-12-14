@@ -31,6 +31,7 @@ export default function MuaCalendarPage() {
 
   const [error, setError] = useState<string | null>(null);
   const [selectedPreview, setSelectedPreview] = useState("");
+  const [mobileDate, setMobileDate] = useState(() => new Date());
 
   const [isMobile, setIsMobile] = useState(false);
 
@@ -371,18 +372,101 @@ export default function MuaCalendarPage() {
         </div>
       </div>
 
-      <div className="calendar-shell rounded-[2rem] border border-[#eadff5] bg-white p-4 shadow-sm sm:p-5">
+      {/* Mobile portrait schedule: native vertical time slots, no wide calendar grid. */}
+      <div className="sm:hidden overflow-hidden rounded-[2rem] border border-[#eadff5] bg-white p-4 shadow-sm">
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setMobileDate((date) => {
+              const next = new Date(date);
+              next.setDate(next.getDate() - 1);
+              return next;
+            })}
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#171018] text-white"
+            aria-label="Previous day"
+          >‹</button>
+          <div className="min-w-0 text-center">
+            <p className="text-base font-semibold text-[#171018]">
+              {mobileDate.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}
+            </p>
+            <button
+              type="button"
+              onClick={() => setMobileDate(new Date())}
+              className="mt-1 text-xs font-medium text-purple-700"
+            >Today</button>
+          </div>
+          <button
+            type="button"
+            onClick={() => setMobileDate((date) => {
+              const next = new Date(date);
+              next.setDate(next.getDate() + 1);
+              return next;
+            })}
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#171018] text-white"
+            aria-label="Next day"
+          >›</button>
+        </div>
+
+        <div className="divide-y divide-[#eadff5] border-y border-[#eadff5]">
+          {Array.from({ length: 15 }, (_, index) => index + 8).map((hour) => {
+            const slotStart = new Date(mobileDate);
+            slotStart.setHours(hour, 0, 0, 0);
+            const slotEnd = new Date(slotStart);
+            slotEnd.setHours(hour + 1, 0, 0, 0);
+            const slotEvents = events.filter((event) => {
+              const eventStart = new Date(event.start);
+              const eventEnd = new Date(event.end);
+              return eventStart < slotEnd && eventEnd > slotStart;
+            });
+
+            return (
+              <button
+                key={hour}
+                type="button"
+                onClick={() => setSelectedDate(slotStart)}
+                className="flex min-h-[76px] w-full items-start gap-3 py-3 text-left"
+              >
+                <span className="w-16 shrink-0 pt-1 text-xs font-medium text-[#8a7d91]">
+                  {slotStart.toLocaleTimeString([], { hour: "numeric" })}
+                </span>
+                <span className="min-w-0 flex-1 space-y-1">
+                  {slotEvents.length ? slotEvents.map((event) => (
+                    <span
+                      key={event.id}
+                      className="block rounded-xl px-3 py-2 text-xs font-medium"
+                      style={{
+                        backgroundColor: event.backgroundColor || "#f7efff",
+                        borderLeft: `3px solid ${event.borderColor || "#a855f7"}`,
+                        color: event.textColor || "#171018",
+                      }}
+                    >
+                      {event.title}
+                    </span>
+                  )) : (
+                    <span className="block rounded-xl border border-dashed border-[#eadff5] px-3 py-2 text-xs text-[#b0a5b8]">
+                      Available · Tap to add
+                    </span>
+                  )}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-3 text-center text-xs text-[#8a7d91]">
+          Scroll to see the full day · Tap any time to block it or add a booking
+        </p>
+      </div>
+
+      {/* Desktop/tablet FullCalendar keeps the original weekly grid. */}
+      <div className="calendar-shell hidden overflow-hidden rounded-[2rem] border border-[#eadff5] bg-white p-4 shadow-sm sm:block sm:p-5">
         <FullCalendar
-          key={isMobile ? "mua-calendar-mobile-day" : "mua-calendar-desktop-week"}
           plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-          initialView={isMobile ? "timeGridDay" : "timeGridWeek"}
-          headerToolbar={isMobile
-            ? { left: "prev,next", center: "title", right: "today" }
-            : {
-                left: "prev,next today",
-                center: "title",
-                right: "dayGridMonth,timeGridWeek,timeGridDay",
-              }}
+          initialView="timeGridWeek"
+          headerToolbar={{
+            left: "prev,next today",
+            center: "title",
+            right: "dayGridMonth,timeGridWeek,timeGridDay",
+          }}
           height="auto"
           slotMinTime="08:00:00"
           slotMaxTime="23:00:00"
