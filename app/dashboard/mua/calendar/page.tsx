@@ -33,6 +33,7 @@ export default function MuaCalendarPage() {
   const [selectedPreview, setSelectedPreview] = useState("");
   const calendarRef = useRef<FullCalendar | null>(null);
   const calendarShellRef = useRef<HTMLDivElement | null>(null);
+  const [calendarDiagnostics, setCalendarDiagnostics] = useState<string[]>([]);
 
   useEffect(() => {
     loadCalendar();
@@ -106,6 +107,51 @@ export default function MuaCalendarPage() {
     };
   }, []);
 
+  useEffect(() => {
+    const shell = calendarShellRef.current;
+    if (!shell) return;
+
+    const selectors = [
+      ["Container", () => shell],
+      ["FullCalendar root", () => shell.querySelector(".fc")],
+      ["View harness", () => shell.querySelector(".fc-view-harness")],
+      ["Weekly grid", () => shell.querySelector(".fc-timegrid")],
+      ["Internal scroller", () => shell.querySelector(".fc-scroller")],
+    ] as const;
+
+    let frame = 0;
+    const measure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const lines = [
+          "Viewport: " + window.innerWidth + " × " + window.innerHeight,
+          "Visual viewport: " + Math.round(window.visualViewport?.width ?? 0) + " × " + Math.round(window.visualViewport?.height ?? 0),
+          ...selectors.map(([label, getElement]) => {
+            const element = getElement();
+            if (!(element instanceof HTMLElement)) return label + ": NOT FOUND";
+            const rect = element.getBoundingClientRect();
+            const style = window.getComputedStyle(element);
+            return label + ": " + Math.round(rect.width) + " × " + Math.round(rect.height) + " px | client " + element.clientWidth + " × " + element.clientHeight + " | " + style.display + " / " + style.visibility;
+          }),
+        ];
+        setCalendarDiagnostics(lines);
+      });
+    };
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(shell);
+    shell.querySelectorAll(".fc, .fc-view-harness, .fc-timegrid, .fc-scroller").forEach((element) => observer.observe(element));
+    window.addEventListener("resize", measure);
+    window.visualViewport?.addEventListener("resize", measure);
+    measure();
+
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+      window.visualViewport?.removeEventListener("resize", measure);
+    };
+  }, []);
   useEffect(() => {
     if (!selectedDate) {
       setSelectedPreview("");
@@ -440,6 +486,11 @@ export default function MuaCalendarPage() {
         />
       </div>
 
+      <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-left">
+        <p className="text-sm font-semibold text-amber-950">Temporary calendar diagnostics</p>
+        <p className="mt-1 text-xs text-amber-900">Please send a screenshot of these measurements while the phone is upright.</p>
+        <pre className="mt-3 whitespace-pre-wrap break-words text-[11px] leading-5 text-amber-950">{calendarDiagnostics.length ? calendarDiagnostics.join("\n") : "Measuring calendar layout…"}</pre>
+      </div>
       {loading && (
         <div className="rounded-[2rem] border border-[#eadff5] bg-white p-5 text-sm text-[#6f6077]">
           Loading calendar…
