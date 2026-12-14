@@ -31,7 +31,12 @@ export default function MuaCalendarPage() {
 
   const [error, setError] = useState<string | null>(null);
   const [selectedPreview, setSelectedPreview] = useState("");
-  const [mobileDate, setMobileDate] = useState(() => new Date());
+  const [mobileWeek, setMobileWeek] = useState(() => {
+    const date = new Date();
+    date.setHours(0, 0, 0, 0);
+    date.setDate(date.getDate() - date.getDay());
+    return date;
+  });
 
   const [isMobile, setIsMobile] = useState(false);
 
@@ -129,7 +134,7 @@ export default function MuaCalendarPage() {
         `
         )
         .eq("mua_id", user.id)
-        .in("status", ["pending", "confirmed", "paid", "accepted"]),
+        .in("status", ["pending", "confirmed", "confirmed_payment_pending", "paid", "accepted"]),
 
       supabase
         .from("mua_calendar_events")
@@ -372,88 +377,116 @@ export default function MuaCalendarPage() {
         </div>
       </div>
 
-      {/* Mobile portrait schedule: native vertical time slots, no wide calendar grid. */}
+      {/* Mobile: full week shown as vertically stacked day columns, preserving the desktop week view without sideways scrolling. */}
       <div className="sm:hidden overflow-hidden rounded-[2rem] border border-[#eadff5] bg-white p-4 shadow-sm">
         <div className="mb-4 flex items-center justify-between gap-2">
           <button
             type="button"
-            onClick={() => setMobileDate((date) => {
+            onClick={() => setMobileWeek((date) => {
               const next = new Date(date);
-              next.setDate(next.getDate() - 1);
+              next.setDate(next.getDate() - 7);
               return next;
             })}
             className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#171018] text-white"
-            aria-label="Previous day"
+            aria-label="Previous week"
           >‹</button>
           <div className="min-w-0 text-center">
-            <p className="text-base font-semibold text-[#171018]">
-              {mobileDate.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}
+            <p className="text-sm font-semibold text-[#171018]">
+              {mobileWeek.toLocaleDateString([], { month: "short", day: "numeric" })} – {new Date(mobileWeek.getTime() + 6 * 86400000).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}
             </p>
             <button
               type="button"
-              onClick={() => setMobileDate(new Date())}
+              onClick={() => {
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                today.setDate(today.getDate() - today.getDay());
+                setMobileWeek(today);
+              }}
               className="mt-1 text-xs font-medium text-purple-700"
             >Today</button>
           </div>
           <button
             type="button"
-            onClick={() => setMobileDate((date) => {
+            onClick={() => setMobileWeek((date) => {
               const next = new Date(date);
-              next.setDate(next.getDate() + 1);
+              next.setDate(next.getDate() + 7);
               return next;
             })}
             className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#171018] text-white"
-            aria-label="Next day"
+            aria-label="Next week"
           >›</button>
         </div>
 
-        <div className="divide-y divide-[#eadff5] border-y border-[#eadff5]">
-          {Array.from({ length: 15 }, (_, index) => index + 8).map((hour) => {
-            const slotStart = new Date(mobileDate);
-            slotStart.setHours(hour, 0, 0, 0);
-            const slotEnd = new Date(slotStart);
-            slotEnd.setHours(hour + 1, 0, 0, 0);
-            const slotEvents = events.filter((event) => {
+        <div className="space-y-5">
+          {Array.from({ length: 7 }, (_, dayIndex) => {
+            const day = new Date(mobileWeek);
+            day.setDate(day.getDate() + dayIndex);
+            const dayEvents = events.filter((event) => {
               const eventStart = new Date(event.start);
-              const eventEnd = new Date(event.end);
-              return eventStart < slotEnd && eventEnd > slotStart;
+              return eventStart.getFullYear() === day.getFullYear()
+                && eventStart.getMonth() === day.getMonth()
+                && eventStart.getDate() === day.getDate();
             });
 
             return (
-              <button
-                key={hour}
-                type="button"
-                onClick={() => setSelectedDate(slotStart)}
-                className="flex min-h-[76px] w-full items-start gap-3 py-3 text-left"
-              >
-                <span className="w-16 shrink-0 pt-1 text-xs font-medium text-[#8a7d91]">
-                  {slotStart.toLocaleTimeString([], { hour: "numeric" })}
-                </span>
-                <span className="min-w-0 flex-1 space-y-1">
-                  {slotEvents.length ? slotEvents.map((event) => (
-                    <span
-                      key={event.id}
-                      className="block rounded-xl px-3 py-2 text-xs font-medium"
-                      style={{
-                        backgroundColor: event.backgroundColor || "#f7efff",
-                        borderLeft: `3px solid ${event.borderColor || "#a855f7"}`,
-                        color: event.textColor || "#171018",
-                      }}
-                    >
-                      {event.title}
-                    </span>
-                  )) : (
-                    <span className="block rounded-xl border border-dashed border-[#eadff5] px-3 py-2 text-xs text-[#b0a5b8]">
-                      Available · Tap to add
-                    </span>
-                  )}
-                </span>
-              </button>
+              <section key={day.toISOString()} className="overflow-hidden rounded-2xl border border-[#eadff5]">
+                <h3 className="bg-[#fff7fb] px-4 py-3 text-sm font-semibold text-[#171018]">
+                  {day.toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" })}
+                </h3>
+                <div className="divide-y divide-[#f0e8f4]">
+                  {Array.from({ length: 15 }, (_, hourIndex) => hourIndex + 8).map((hour) => {
+                    const slotStart = new Date(day);
+                    slotStart.setHours(hour, 0, 0, 0);
+                    const slotEnd = new Date(slotStart);
+                    slotEnd.setHours(hour + 1, 0, 0, 0);
+                    const slotEvents = dayEvents.filter((event) => {
+                      const eventStart = new Date(event.start);
+                      const eventEnd = new Date(event.end);
+                      return eventStart < slotEnd && eventEnd > slotStart;
+                    });
+
+                    return (
+                      <button
+                        key={hour}
+                        type="button"
+                        onClick={() => setSelectedDate(slotStart)}
+                        className="flex min-h-[58px] w-full items-start gap-3 px-3 py-2 text-left"
+                      >
+                        <span className="w-16 shrink-0 pt-1 text-xs font-medium text-[#8a7d91]">
+                          {slotStart.toLocaleTimeString([], { hour: "numeric" })}
+                        </span>
+                        <span className="min-w-0 flex-1 space-y-1">
+                          {slotEvents.length ? slotEvents.map((event) => (
+                            <span
+                              key={event.id}
+                              className="block rounded-lg px-3 py-2 text-xs font-medium"
+                              style={{
+                                backgroundColor: event.backgroundColor || "#f7efff",
+                                borderLeft: `3px solid ${event.borderColor || "#a855f7"}`,
+                                color: event.textColor || "#171018",
+                              }}
+                            >
+                              {event.title}
+                              <span className="ml-2 opacity-70">
+                                {new Date(event.start).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+                              </span>
+                            </span>
+                          )) : (
+                            <span className="block rounded-lg border border-dashed border-[#eadff5] px-3 py-2 text-xs text-[#b0a5b8]">
+                              Available · Tap to add
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
             );
           })}
         </div>
         <p className="mt-3 text-center text-xs text-[#8a7d91]">
-          Scroll to see the full day · Tap any time to block it or add a booking
+          All seven days are shown vertically. Scroll down; no landscape mode needed.
         </p>
       </div>
 
