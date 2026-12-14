@@ -415,7 +415,7 @@ export default function MuaCalendarPage() {
         </div>
       </div>
 
-      <div ref={calendarShellRef} className="calendar-shell rounded-[2rem] border border-[#eadff5] bg-white p-4 shadow-sm sm:p-5">
+      <div ref={calendarShellRef} className="calendar-shell w-full min-w-0 max-w-full overflow-x-auto rounded-[2rem] border border-[#eadff5] bg-white p-3 shadow-sm sm:p-5">
         <FullCalendar
           ref={calendarRef}
           plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
@@ -426,6 +426,7 @@ export default function MuaCalendarPage() {
             right: "dayGridMonth,timeGridWeek,timeGridDay",
           }}
           height={700}
+          contentHeight={600}
           expandRows
           slotMinTime="08:00:00"
           slotMaxTime="23:00:00"
@@ -559,8 +560,27 @@ export default function MuaCalendarPage() {
 
       <style jsx global>{`
         .calendar-shell .fc {
+          width: 100% !important;
+          min-width: 0 !important;
+          max-width: 100% !important;
           font-family: inherit;
           color: #171018;
+        }
+
+        .calendar-shell .fc-view-harness,
+        .calendar-shell .fc-view,
+        .calendar-shell .fc-scrollgrid {
+          width: 100% !important;
+          min-width: 0 !important;
+        }
+
+        .calendar-shell .fc-timegrid table {
+          table-layout: fixed;
+          width: 100% !important;
+        }
+
+        .calendar-shell .fc-scroller {
+          -webkit-overflow-scrolling: touch;
         }
 
         .calendar-shell .fc-toolbar {
