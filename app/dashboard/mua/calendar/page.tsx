@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
@@ -31,26 +31,6 @@ export default function MuaCalendarPage() {
 
   const [error, setError] = useState<string | null>(null);
   const [selectedPreview, setSelectedPreview] = useState("");
-  const [isMobile, setIsMobile] = useState(false);
-  const calendarRef = useRef<FullCalendar | null>(null);
-
-  useEffect(() => {
-    const updateViewport = () => setIsMobile(window.matchMedia("(max-width: 639px)").matches);
-    updateViewport();
-    window.addEventListener("resize", updateViewport);
-    return () => window.removeEventListener("resize", updateViewport);
-  }, []);
-
-  // iOS Safari can calculate FullCalendar's time-grid dimensions before the
-  // mobile day view has finished laying out. Recalculate after each view switch.
-  useEffect(() => {
-    const frame = window.requestAnimationFrame(() => {
-      calendarRef.current?.getApi().updateSize();
-      window.requestAnimationFrame(() => calendarRef.current?.getApi().updateSize());
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [isMobile]);
-
   useEffect(() => {
     loadCalendar();
 
@@ -383,17 +363,14 @@ export default function MuaCalendarPage() {
 
       <div className="calendar-shell rounded-[2rem] border border-[#eadff5] bg-white p-4 shadow-sm sm:p-5">
         <FullCalendar
-          ref={calendarRef}
-          key={isMobile ? "mobile-calendar" : "desktop-calendar"}
           plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-          initialView={isMobile ? "timeGridDay" : "timeGridWeek"}
-          headerToolbar={isMobile
-            ? { left: "prev,next", center: "title", right: "today" }
-            : { left: "prev,next today", center: "title", right: "dayGridMonth,timeGridWeek,timeGridDay" }}
-          height={isMobile ? 680 : "auto"}
-          expandRows
-          handleWindowResize
-          stickyHeaderDates
+          initialView="timeGridWeek"
+          headerToolbar={{
+            left: "prev,next today",
+            center: "title",
+            right: "dayGridMonth,timeGridWeek,timeGridDay",
+          }}
+          height="auto"
           slotMinTime="08:00:00"
           slotMaxTime="23:00:00"
           allDaySlot={false}
@@ -525,15 +502,7 @@ export default function MuaCalendarPage() {
       )}
 
       <style jsx global>{`
-        .calendar-shell {
-          min-width: 0;
-          width: 100%;
-          overflow: visible;
-        }
-
         .calendar-shell .fc {
-          width: 100%;
-          min-width: 0;
           font-family: inherit;
           color: #171018;
         }
@@ -619,13 +588,6 @@ export default function MuaCalendarPage() {
           font-weight: 500;
         }
 
-        @media (max-width: 639px) {
-          .calendar-shell .fc-toolbar-title { font-size: 1rem; }
-          .calendar-shell .fc-button { padding: 0.4rem 0.55rem !important; font-size: 0.72rem !important; }
-          .calendar-shell .fc-timegrid-slot { height: 2.6rem; }
-          .calendar-shell .fc-col-header-cell-cushion,
-          .calendar-shell .fc-timegrid-slot-label { font-size: 0.7rem; }
-        }
       `}</style>
     </section>
   );
