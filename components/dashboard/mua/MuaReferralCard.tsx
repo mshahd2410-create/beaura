@@ -27,7 +27,7 @@ export default function MuaReferralCard() {
   const [error, setError] = useState("");
 
   const shareUrl = typeof window !== "undefined" && muaId
-    ? `${window.location.origin}/bride/mua/${muaId}?ref=${muaId}`
+    ? `${window.location.origin}/r/${muaId}`
     : "";
 
   const load = useCallback(async () => {

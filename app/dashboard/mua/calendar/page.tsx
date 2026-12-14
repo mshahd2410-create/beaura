@@ -6,7 +6,7 @@ import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import { supabase } from "@/lib/supabaseClient";
-import { CalendarDays, Clock, Sparkles, X } from "lucide-react";
+import { X } from "lucide-react";
 
 type CalendarEvent = {
   id: string;
@@ -31,6 +31,14 @@ export default function MuaCalendarPage() {
 
   const [error, setError] = useState<string | null>(null);
   const [selectedPreview, setSelectedPreview] = useState("");
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const updateViewport = () => setIsMobile(window.matchMedia("(max-width: 639px)").matches);
+    updateViewport();
+    window.addEventListener("resize", updateViewport);
+    return () => window.removeEventListener("resize", updateViewport);
+  }, []);
 
   useEffect(() => {
     loadCalendar();
@@ -336,29 +344,6 @@ export default function MuaCalendarPage() {
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MiniCard
-          icon={<CalendarDays size={17} />}
-          label="Calendar rule"
-          value="No overlaps"
-        />
-        <MiniCard
-          icon={<Clock size={17} />}
-          label="Visible hours"
-          value="8 AM - 11 PM"
-        />
-        <MiniCard
-          icon={<Sparkles size={17} />}
-          label="Bookings"
-          value="Auto synced"
-        />
-        <MiniCard
-          icon={<CalendarDays size={17} />}
-          label="Blocked time"
-          value="Protected"
-        />
-      </div>
-
       <div className="rounded-[2rem] border border-[#eadff5] bg-white p-5 shadow-sm">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div>
@@ -387,14 +372,17 @@ export default function MuaCalendarPage() {
 
       <div className="calendar-shell rounded-[2rem] border border-[#eadff5] bg-white p-4 shadow-sm sm:p-5">
         <FullCalendar
+          key={isMobile ? "mobile-calendar" : "desktop-calendar"}
           plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-          initialView="timeGridWeek"
-          headerToolbar={{
-            left: "prev,next today",
-            center: "title",
-            right: "dayGridMonth,timeGridWeek,timeGridDay",
-          }}
+          initialView={isMobile ? "timeGridDay" : "timeGridWeek"}
+          headerToolbar={isMobile
+            ? { left: "prev,next", center: "title", right: "today" }
+            : { left: "prev,next today", center: "title", right: "dayGridMonth,timeGridWeek,timeGridDay" }}
           height="auto"
+          contentHeight="auto"
+          expandRows
+          handleWindowResize
+          stickyHeaderDates
           slotMinTime="08:00:00"
           slotMaxTime="23:00:00"
           allDaySlot={false}
@@ -526,7 +514,16 @@ export default function MuaCalendarPage() {
       )}
 
       <style jsx global>{`
+        .calendar-shell {
+          min-width: 0;
+          width: 100%;
+          overflow-x: auto;
+          -webkit-overflow-scrolling: touch;
+        }
+
         .calendar-shell .fc {
+          width: 100%;
+          min-width: 0;
           font-family: inherit;
           color: #171018;
         }
@@ -611,32 +608,16 @@ export default function MuaCalendarPage() {
         .calendar-shell .fc-event-title {
           font-weight: 500;
         }
+
+        @media (max-width: 639px) {
+          .calendar-shell .fc-toolbar-title { font-size: 1rem; }
+          .calendar-shell .fc-button { padding: 0.4rem 0.55rem !important; font-size: 0.72rem !important; }
+          .calendar-shell .fc-timegrid-slot { height: 2.6rem; }
+          .calendar-shell .fc-col-header-cell-cushion,
+          .calendar-shell .fc-timegrid-slot-label { font-size: 0.7rem; }
+        }
       `}</style>
     </section>
-  );
-}
-
-function MiniCard({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="rounded-[2rem] border border-[#eadff5] bg-white p-5 shadow-sm">
-      <div className="grid h-10 w-10 place-items-center rounded-2xl bg-[#f7efff] text-purple-700">
-        {icon}
-      </div>
-
-      <p className="mt-4 text-xs uppercase tracking-[0.16em] text-[#8a7d91]">
-        {label}
-      </p>
-
-      <p className="mt-2 text-sm font-medium text-[#171018]">{value}</p>
-    </div>
   );
 }
 
