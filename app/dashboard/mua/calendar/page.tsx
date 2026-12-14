@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
@@ -31,6 +31,7 @@ export default function MuaCalendarPage() {
 
   const [error, setError] = useState<string | null>(null);
   const [selectedPreview, setSelectedPreview] = useState("");
+  const calendarRef = useRef<FullCalendar | null>(null);
 
   useEffect(() => {
     loadCalendar();
@@ -73,6 +74,34 @@ export default function MuaCalendarPage() {
 
     return () => {
       if (channel) supabase.removeChannel(channel);
+    };
+  }, []);
+
+  useEffect(() => {
+    const calendarComponent = calendarRef.current;
+    if (!calendarComponent) return;
+
+    const calendarApi = calendarComponent.getApi();
+    let frame = 0;
+
+    const updateCalendarSize = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => calendarApi.updateSize());
+    };
+
+    const shell = calendarComponent.el.closest(".calendar-shell");
+    const observer = shell ? new ResizeObserver(updateCalendarSize) : null;
+
+    if (shell && observer) observer.observe(shell);
+    window.addEventListener("resize", updateCalendarSize);
+    window.addEventListener("orientationchange", updateCalendarSize);
+    updateCalendarSize();
+
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener("resize", updateCalendarSize);
+      window.removeEventListener("orientationchange", updateCalendarSize);
     };
   }, []);
 
@@ -387,6 +416,7 @@ export default function MuaCalendarPage() {
 
       <div className="calendar-shell rounded-[2rem] border border-[#eadff5] bg-white p-4 shadow-sm sm:p-5">
         <FullCalendar
+          ref={calendarRef}
           plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
           initialView="timeGridWeek"
           headerToolbar={{
