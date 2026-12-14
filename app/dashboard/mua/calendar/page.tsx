@@ -32,6 +32,7 @@ export default function MuaCalendarPage() {
   const [error, setError] = useState<string | null>(null);
   const [selectedPreview, setSelectedPreview] = useState("");
   const calendarRef = useRef<FullCalendar | null>(null);
+  const calendarShellRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     loadCalendar();
@@ -89,7 +90,7 @@ export default function MuaCalendarPage() {
       frame = requestAnimationFrame(() => calendarApi.updateSize());
     };
 
-    const shell = calendarComponent.el.closest(".calendar-shell");
+    const shell = calendarShellRef.current;
     const observer = shell ? new ResizeObserver(updateCalendarSize) : null;
 
     if (shell && observer) observer.observe(shell);
@@ -414,7 +415,7 @@ export default function MuaCalendarPage() {
         </div>
       </div>
 
-      <div className="calendar-shell rounded-[2rem] border border-[#eadff5] bg-white p-4 shadow-sm sm:p-5">
+      <div ref={calendarShellRef} className="calendar-shell rounded-[2rem] border border-[#eadff5] bg-white p-4 shadow-sm sm:p-5">
         <FullCalendar
           ref={calendarRef}
           plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
