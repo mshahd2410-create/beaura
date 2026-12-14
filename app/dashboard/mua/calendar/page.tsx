@@ -425,7 +425,8 @@ export default function MuaCalendarPage() {
             center: "title",
             right: "dayGridMonth,timeGridWeek,timeGridDay",
           }}
-          height="auto"
+          height={700}
+          expandRows
           slotMinTime="08:00:00"
           slotMaxTime="23:00:00"
           allDaySlot={false}
